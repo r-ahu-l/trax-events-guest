@@ -13,7 +13,7 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.find<GuestResponsesPreviewController>();
+    final controller = Get.put(GuestResponsesPreviewController());
 
     return Obx(() {
       if (controller.isLoading.value) {

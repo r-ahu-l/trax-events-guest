@@ -81,7 +81,7 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp.router(
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
-      title: 'Trax Events',
+      title: 'Trax Guest Portal',
       theme: AppTheme.light,
       builder: _easyBuilder, // ✅ use cached builder
       routerConfig: _router, // ✅ use cached router
