@@ -1,25 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/controller/global_controllers/snackbar_message_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_demographics_edit_controller.dart';
-import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_question_widget.dart';
-import 'package:trax_guest_portal/widgets/app_primary_button.dart';
-import 'package:trax_guest_portal/widgets/app_secondary_button.dart';
-import 'package:trax_guest_portal/theme/styled_app_text.dart';
-import 'package:trax_guest_portal/theme/app_colors.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_question_card.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
 
-/// Page for editing demographic responses
+/// Page for editing demographic responses (Guest Portal)
+/// UI matches the Traxx demographics page for consistency
 class GuestDemographicsEditPage extends StatefulWidget {
   const GuestDemographicsEditPage({super.key});
 
   @override
-  State<GuestDemographicsEditPage> createState() => _GuestDemographicsEditPageState();
+  State<GuestDemographicsEditPage> createState() =>
+      _GuestDemographicsEditPageState();
 }
 
 class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
   late final GuestDemographicsEditController controller;
   late final SnackbarMessageController snackbarController;
+  final ScrollController _pageCtrl = ScrollController();
+  final Map<String, GlobalKey> _questionKeys = {};
 
   @override
   void initState() {
@@ -33,197 +35,359 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
       final guestId = extra?['guestId'] as String?;
       controller.initialize(guestId: guestId);
     });
+
+    // Listen for validation errors and scroll to first error
+    ever(controller.validationTrigger, (_) {
+      final firstErrorId = controller.firstErrorQuestionId;
+      if (firstErrorId != null) {
+        _scrollToQuestion(firstErrorId);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    _questionKeys.clear();
+    super.dispose();
+  }
+
+  /// Scroll to a specific question by ID
+  void _scrollToQuestion(String questionId) {
+    final key = _questionKeys[questionId];
+    if (key == null || key.currentContext == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final context = key.currentContext;
+        if (context != null && mounted) {
+          Scrollable.ensureVisible(
+            context,
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeInOut,
+            alignment: 0.15,
+          );
+        }
+      } catch (e) {
+        debugPrint('Error scrolling to question: $e');
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      if (controller.isLoading.value) {
-        return const Center(child: CircularProgressIndicator());
-      }
+    final isPhone = MediaQuery.of(context).size.width < 700;
+    final outerVPad = isPhone ? 10.0 : 14.0;
+    final outerHPad = isPhone ? 12.0 : 16.0;
 
-      if (controller.demographicQuestions.isEmpty) {
-        return Center(
-          child: AppText.styledBodyMedium(
-            context,
-            'No demographic questions found',
-            color: AppColors.textMuted,
-          ),
-        );
-      }
+    return Stack(
+      children: [
+        // Purple background
+        const Positioned.fill(child: ColoredBox(color: gfBackground)),
 
-      return Column(
-        children: [
-          // Modern header with gradient background
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Colors.blue[700]!,
-                  Colors.blue[500]!,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.blue.withOpacity(0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
+        // Main scroll view
+        Scrollbar(
+          controller: _pageCtrl,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _pageCtrl,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.symmetric(
+                horizontal: outerHPad, vertical: outerVPad),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1040),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: ColoredBox(
+                    color: gfBackground,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        isPhone ? 16 : 40,
+                        isPhone ? 16 : 22,
+                        isPhone ? 16 : 40,
+                        isPhone ? 14 : 18,
                       ),
-                      child: const Icon(
-                        Icons.question_answer,
-                        color: Colors.white,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Demographics',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
+                      child: Obx(() {
+                        if (controller.isLoading.value) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(60.0),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: kGfPurple,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Fields marked with * are required',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
-                              fontSize: 14,
+                          );
+                        }
+
+                        if (controller.demographicQuestions.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(40.0),
+                              child: Text(
+                                'No demographic questions found',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  color: kTextBody,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          );
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Title
+                            Text(
+                              'Demographics',
+                              style: GoogleFonts.poppins(
+                                fontSize: isPhone ? 26 : 32,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Info card
+                            _buildInfoCard(),
+                            const SizedBox(height: 14),
+
+                            // Questions list
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: ColoredBox(
+                                color: gfBackground,
+                                child: Column(
+                                  children: [
+                                    for (int idx = 0;
+                                        idx <
+                                            controller
+                                                .demographicQuestions.length;
+                                        idx++)
+                                      Builder(
+                                        builder: (context) {
+                                          final question = controller
+                                              .demographicQuestions[idx];
+                                          // Create key only once per question
+                                          _questionKeys.putIfAbsent(
+                                              question.questionId,
+                                              () => GlobalKey());
+                                          final questionKey = _questionKeys[
+                                              question.questionId]!;
+
+                                          return Padding(
+                                            key: ValueKey(
+                                                'q_${question.questionId}'),
+                                            padding: const EdgeInsets.only(
+                                                bottom: 12),
+                                            child: KeyedSubtree(
+                                              key: questionKey,
+                                              child: Obx(() =>
+                                                  DemographicQuestionCard(
+                                                    key: ValueKey(
+                                                        'card_${question.questionId}'),
+                                                    question: question,
+                                                    isActive: controller
+                                                            .activeQuestionId
+                                                            .value ==
+                                                        question.questionId,
+                                                    answer: controller
+                                                            .formAnswers[
+                                                        question.questionId],
+                                                    textController: controller
+                                                        .getTextController(
+                                                            question
+                                                                .questionId),
+                                                    freeTextCtrls: controller
+                                                        .freeTextControllers,
+                                                    onTap: () => controller
+                                                        .setActiveQuestion(
+                                                            question
+                                                                .questionId),
+                                                    onAnswerChanged: (answer) {
+                                                      controller.updateAnswer(
+                                                          question.questionId,
+                                                          answer);
+                                                    },
+                                                    getFreeTextController:
+                                                        controller
+                                                            .getFreeTextController,
+                                                    showValidation: controller
+                                                        .showValidation.value,
+                                                    validationError: controller
+                                                            .validationErrors[
+                                                        question.questionId],
+                                                  )),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Action buttons
+                            _buildActionButtons(context),
+                          ],
+                        );
+                      }),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
+        ),
 
-          // Questions list
-          Expanded(
+        // Submitting overlay
+        Obx(() {
+          if (!controller.isSaving.value) return const SizedBox.shrink();
+          return Positioned.fill(
             child: Container(
-              color: AppColors.surfaceCard,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: Center(
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 900),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Questions list
-                        ...controller.demographicQuestions.map((question) {
-                          return Obx(() => DemographicQuestionWidget(
-                                question: question,
-                                currentAnswer:
-                                    controller.formAnswers[question.questionId],
-                                onAnswerChanged: (answer) {
-                                  controller.updateAnswer(question.questionId, answer);
-                                },
-                              ));
-                        }),
-
-                        const SizedBox(height: 80), // Space for floating button
-                      ],
-                    ),
-                  ),
+              color: gfBackground.withOpacity(0.35),
+              child: const Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: kGfPurple,
                 ),
               ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildInfoCard() {
+    return Card(
+      color: Colors.white,
+      elevation: 3,
+      shadowColor: Colors.black.withOpacity(0.08),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: kBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 6,
+            decoration: const BoxDecoration(
+              color: kGfPurple,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
             ),
           ),
-
-          // Floating action bar
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, -4),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              top: false,
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 900),
-                  padding: const EdgeInsets.all(24),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: AppSecondaryButton(
-                          text: 'Cancel',
-                          onPressed: controller.isSaving.value
-                              ? null
-                              : () => controller.cancel(context),
-                          height: 52,
-                          borderRadius: 12,
-                          enabled: !controller.isSaving.value,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        flex: 2,
-                        child: AppPrimaryButton(
-                          text: controller.isSaving.value
-                              ? 'Saving...'
-                              : 'Save Changes',
-                          icon: controller.isSaving.value
-                              ? null
-                              : Icons.check_circle_outline,
-                          height: 52,
-                          borderRadius: 12,
-                          isLoading: controller.isSaving.value,
-                          onPressed: controller.isSaving.value
-                              ? null
-                              : () async {
-                                  final success =
-                                      await controller.saveResponses();
-                                  if (context.mounted) {
-                                    if (success) {
-                                      snackbarController.showSuccessMessage(
-                                          'Demographics saved successfully');
-                                      Navigator.of(context).pop();
-                                    } else {
-                                      snackbarController.showErrorMessage(
-                                          'Please answer all required questions');
-                                    }
-                                  }
-                                },
-                        ),
-                      ),
-                    ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 18, 24, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Update Your Information',
+                  style: GoogleFonts.poppins(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w600,
+                    color: kTextDark,
                   ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  'Please review and update your responses below. Fields marked with * are required.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: kTextBody,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
-      );
-    });
+      ),
+    );
+  }
+
+  Widget _buildActionButtons(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Obx(() => SizedBox(
+              height: 44,
+              child: ElevatedButton(
+                onPressed:
+                    controller.isSaving.value ? null : () => context.pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: kTextBody,
+                  elevation: 2,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: const BorderSide(color: kBorder),
+                  ),
+                  textStyle: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('Cancel'),
+              ),
+            )),
+        const SizedBox(width: 12),
+        Obx(() => SizedBox(
+              height: 44,
+              child: ElevatedButton(
+                onPressed: controller.isSaving.value
+                    ? null
+                    : () async {
+                        final success = await controller.saveResponses();
+                        if (context.mounted && success) {
+                          snackbarController.showSuccessMessage(
+                              'Demographics saved successfully');
+                          // Use GoRouter's context.pop() instead of Navigator
+                          if (context.mounted) {
+                            context.pop();
+                          }
+                        } else if (context.mounted) {
+                          snackbarController.showErrorMessage(
+                              'Please answer all required questions');
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kGfPurple,
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  textStyle: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: controller.isSaving.value
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Save Changes'),
+              ),
+            )),
+      ],
+    );
   }
 }

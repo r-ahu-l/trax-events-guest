@@ -20,6 +20,20 @@ class GuestDemographicsEditController extends GetxController {
   // Flag to prevent re-initialization
   bool _isInitialized = false;
 
+  // 🆕 Active question for UI focus
+  final activeQuestionId = RxnString();
+
+  // 🆕 Validation tracking
+  final validationErrors = <String, String>{}.obs;
+  final showValidation = false.obs;
+  final validationTrigger = 0.obs;
+  String? _firstErrorQuestionId;
+  String? get firstErrorQuestionId => _firstErrorQuestionId;
+
+  // 🆕 Text controllers for questions
+  final Map<String, TextEditingController> textControllers = {};
+  final Map<String, TextEditingController> freeTextControllers = {};
+
   // Helper to get effective guest ID
   String? get _effectiveGuestId {
     return _editingGuestId ?? _guestSession.effectiveGuestId(_guestSession.guest.value);
@@ -128,23 +142,8 @@ class GuestDemographicsEditController extends GetxController {
   /// Update answer for a specific question
   void updateAnswer(String questionId, dynamic answer) {
     formAnswers[questionId] = answer;
-  }
-
-  /// Validate form before saving
-  bool _validateForm() {
-    // Check if all required questions are answered
-    for (final question in demographicQuestions) {
-      if (question.isRequired) {
-        final answer = formAnswers[question.questionId];
-        if (answer == null || 
-            (answer is String && answer.trim().isEmpty) ||
-            (answer is List && answer.isEmpty)) {
-          print('⚠️ Required question not answered: ${question.questionText}');
-          return false;
-        }
-      }
-    }
-    return true;
+    // Clear validation error when answer changes
+    validationErrors.remove(questionId);
   }
 
   /// Save demographics responses
@@ -224,6 +223,75 @@ class GuestDemographicsEditController extends GetxController {
     }
   }
 
+  /// Set active question
+  void setActiveQuestion(String questionId) {
+    activeQuestionId.value = questionId;
+  }
+
+  /// Get text controller for a question
+  TextEditingController getTextController(String questionId) {
+    if (!textControllers.containsKey(questionId)) {
+      final answer = formAnswers[questionId];
+      final initialText = answer is String ? answer : '';
+      textControllers[questionId] = TextEditingController(text: initialText);
+    }
+    return textControllers[questionId]!;
+  }
+
+  /// Get free text controller for an option
+  TextEditingController getFreeTextController(String key) {
+    if (!freeTextControllers.containsKey(key)) {
+      freeTextControllers[key] = TextEditingController();
+    }
+    return freeTextControllers[key]!;
+  }
+
+  /// Validate form before saving with detailed error messages
+  bool _validateForm() {
+    validationErrors.clear();
+    _firstErrorQuestionId = null;
+    showValidation.value = true;
+    
+    bool isValid = true;
+
+    for (final question in demographicQuestions) {
+      if (question.isRequired) {
+        final answer = formAnswers[question.questionId];
+        String? error;
+
+        if (answer == null) {
+          error = 'This field is required';
+        } else if (answer is String && answer.trim().isEmpty) {
+          error = 'This field is required';
+        } else if (answer is List && answer.isEmpty) {
+          error = 'Please select at least one option';
+        } else if (answer is Map) {
+          // Check if requiresFreeText and freeText is empty
+          if (answer['requiresFreeText'] == true) {
+            final freeText = answer['freeText']?.toString().trim() ?? '';
+            if (freeText.isEmpty) {
+              error = 'Please provide additional details';
+            }
+          }
+        }
+
+        if (error != null) {
+          validationErrors[question.questionId] = error;
+          if (_firstErrorQuestionId == null) {
+            _firstErrorQuestionId = question.questionId;
+          }
+          isValid = false;
+        }
+      }
+    }
+
+    if (!isValid) {
+      validationTrigger.value++;
+    }
+
+    return isValid;
+  }
+
   /// Cancel editing and go back
   void cancel(BuildContext context) {
     context.pop();
@@ -231,6 +299,16 @@ class GuestDemographicsEditController extends GetxController {
   
   @override
   void onClose() {
+    // Dispose all controllers
+    for (var controller in textControllers.values) {
+      controller.dispose();
+    }
+    for (var controller in freeTextControllers.values) {
+      controller.dispose();
+    }
+    textControllers.clear();
+    freeTextControllers.clear();
+    
     // Clear state when controller is disposed
     _clearState();
     _isInitialized = false;
