@@ -95,7 +95,7 @@ class GuestResponsesService {
   /// Update or create demographic response in Firestore
   ///
   /// If responseId is empty, creates a new document
-  /// Otherwise updates the existing document with modifiedAt timestamp
+  /// Otherwise updates the existing document with modifiedAt server timestamp
   /// Returns the response with the document ID set
   Future<DemographicResponseModel> updateDemographicResponse(
     DemographicResponseModel response,
@@ -115,17 +115,18 @@ class GuestResponsesService {
         print('✅ Demographic response created with ID: ${docRef.id}');
         return updatedResponse;
       } else {
-        // Update existing document with modifiedAt timestamp
-        final now = DateTime.now();
-        final updatedResponse = response.copyWith(modifiedAt: now);
+        // Update existing document with modifiedAt server timestamp
+        final firestoreData = response.toFirestore();
+        // Use Firestore server timestamp for modifiedAt
+        firestoreData['modifiedAt'] = FieldValue.serverTimestamp();
         
         await _db
             .collection(_demographicResponsesCollection)
             .doc(response.responseId)
-            .update(updatedResponse.toFirestore());
+            .update(firestoreData);
 
-        print('✅ Demographic response updated successfully with modifiedAt: $now');
-        return updatedResponse;
+        print('✅ Demographic response updated successfully with server timestamp modifiedAt');
+        return response.copyWith(modifiedAt: DateTime.now());
       }
     } catch (e, stackTrace) {
       print('❌ Error updating demographic response: $e');

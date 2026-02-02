@@ -155,19 +155,24 @@ class GuestDemographicsEditController extends GetxController {
     try {
       isSaving.value = true;
 
-      // Build answers list
+      // Build answers list - include ALL questions
       final answers = <DemographicAnswer>[];
       for (final question in demographicQuestions) {
-        final answer = formAnswers[question.questionId];
-        if (answer != null) {
-          answers.add(DemographicAnswer(
-            questionId: question.questionId,
-            questionText: question.questionText,
-            type: question.questionType,
-            isRequired: question.isRequired,
-            answer: answer,
-          ));
-        }
+        final rawAnswer = formAnswers[question.questionId];
+        
+        // Format the answer based on question type
+        final formattedAnswer = _formatAnswerForFirestore(
+          rawAnswer,
+          question.questionType,
+        );
+        
+        answers.add(DemographicAnswer(
+          questionId: question.questionId,
+          questionText: question.questionText,
+          type: question.questionType,
+          isRequired: question.isRequired,
+          answer: formattedAnswer,
+        ));
       }
 
       // Get the effective guest ID
@@ -202,6 +207,7 @@ class GuestDemographicsEditController extends GetxController {
           guestEmail: guest?.email ?? '',
           guestName: guest?.name,
           invitationId: invitationId ?? '',
+          organisationId: event?.organisationId,
           demographicQuestionSetId: questionSetId,
           answers: answers,
           createdAt: DateTime.now(),
@@ -221,6 +227,70 @@ class GuestDemographicsEditController extends GetxController {
     } finally {
       isSaving.value = false;
     }
+  }
+  
+  /// Format answer based on question type for Firestore storage
+  dynamic _formatAnswerForFirestore(dynamic rawAnswer, String questionType) {
+    // Handle null or empty cases
+    if (rawAnswer == null) {
+      // Return appropriate empty value based on type
+      switch (questionType) {
+        case 'short_answer':
+        case 'paragraph':
+          return '';
+        case 'checkboxes':
+          return <Map<String, dynamic>>[];
+        case 'dropdown':
+        case 'multiple_choice':
+          return null;
+        default:
+          return null;
+      }
+    }
+    
+    // For text types, return as string
+    if (questionType == 'short_answer' || questionType == 'paragraph') {
+      return rawAnswer is String ? rawAnswer : rawAnswer.toString();
+    }
+    
+    // For dropdown/multiple_choice, ensure proper map structure
+    if (questionType == 'dropdown' || questionType == 'multiple_choice') {
+      if (rawAnswer is Map) {
+        return {
+          'optionId': rawAnswer['optionId'] ?? '',
+          'value': rawAnswer['value'] ?? '',
+          'label': rawAnswer['label'] ?? rawAnswer['text'] ?? '',
+          'requiresFreeText': rawAnswer['requiresFreeText'] ?? false,
+          if (rawAnswer['freeText'] != null && rawAnswer['freeText'].toString().isNotEmpty)
+            'freeText': rawAnswer['freeText'],
+        };
+      }
+      // If answer is a String (optionId only - legacy), return null
+      // The widget should now always pass a full map
+      return null;
+    }
+    
+    // For checkboxes, ensure proper list of maps structure
+    if (questionType == 'checkboxes') {
+      if (rawAnswer is List) {
+        return rawAnswer.map((item) {
+          if (item is Map) {
+            return {
+              'optionId': item['optionId'] ?? '',
+              'value': item['value'] ?? '',
+              'label': item['label'] ?? item['text'] ?? '',
+              'requiresFreeText': item['requiresFreeText'] ?? false,
+              if (item['freeText'] != null && item['freeText'].toString().isNotEmpty)
+                'freeText': item['freeText'],
+            };
+          }
+          return item;
+        }).toList();
+      }
+      return <Map<String, dynamic>>[];
+    }
+    
+    return rawAnswer;
   }
 
   /// Set active question

@@ -9,6 +9,7 @@ class DemographicResponseModel {
   final String guestEmail;
   final String? guestName;
   final String invitationId;
+  final String? organisationId;
   final String? demographicQuestionSetId;
   final List<DemographicAnswer> answers;
   final DateTime createdAt;
@@ -23,6 +24,7 @@ class DemographicResponseModel {
     required this.guestEmail,
     this.guestName,
     required this.invitationId,
+    this.organisationId,
     this.demographicQuestionSetId,
     required this.answers,
     required this.createdAt,
@@ -59,6 +61,7 @@ class DemographicResponseModel {
       guestEmail: data['guestEmail'] as String? ?? '',
       guestName: data['guestName'] as String?,
       invitationId: data['invitationId'] as String? ?? '',
+      organisationId: data['organisationId'] as String?,
       demographicQuestionSetId: data['demographicQuestionSetId'] as String?,
       answers: answers,
       createdAt: parseTimestamp(data['createdAt']),
@@ -76,13 +79,14 @@ class DemographicResponseModel {
       'guestEmail': guestEmail,
       if (guestName != null) 'guestName': guestName,
       'invitationId': invitationId,
+      if (organisationId != null) 'organisationId': organisationId,
       if (demographicQuestionSetId != null)
         'demographicQuestionSetId': demographicQuestionSetId,
       'answers': answers.map((answer) => answer.toMap()).toList(),
       'createdAt': Timestamp.fromDate(createdAt),
       if (modifiedAt != null) 'modifiedAt': Timestamp.fromDate(modifiedAt!),
       'isCompanion': isCompanion,
-      if (companionIndex != null) 'companionIndex': companionIndex,
+      'companionIndex': companionIndex,
     };
   }
 
@@ -94,6 +98,7 @@ class DemographicResponseModel {
     String? guestEmail,
     String? guestName,
     String? invitationId,
+    String? organisationId,
     String? demographicQuestionSetId,
     List<DemographicAnswer>? answers,
     DateTime? createdAt,
@@ -108,6 +113,7 @@ class DemographicResponseModel {
       guestEmail: guestEmail ?? this.guestEmail,
       guestName: guestName ?? this.guestName,
       invitationId: invitationId ?? this.invitationId,
+      organisationId: organisationId ?? this.organisationId,
       demographicQuestionSetId:
           demographicQuestionSetId ?? this.demographicQuestionSetId,
       answers: answers ?? this.answers,
@@ -127,6 +133,7 @@ class DemographicResponseModel {
         'guestEmail: $guestEmail, '
         'guestName: $guestName, '
         'invitationId: $invitationId, '
+        'organisationId: $organisationId, '
         'answers: ${answers.length}, '
         'createdAt: $createdAt, '
         'isCompanion: $isCompanion, '

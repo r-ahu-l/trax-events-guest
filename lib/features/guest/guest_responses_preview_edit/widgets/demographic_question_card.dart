@@ -362,7 +362,13 @@ class _DemographicQuestionCardState extends State<DemographicQuestionCard> {
                     'freeText': widget.freeTextCtrls[ctrlKey]?.text ?? '',
                   });
                 } else {
-                  widget.onAnswerChanged(opt.id);
+                  // Always pass full map structure for proper Firestore storage
+                  widget.onAnswerChanged({
+                    'optionId': opt.id,
+                    'value': opt.value,
+                    'label': opt.label,
+                    'requiresFreeText': false,
+                  });
                 }
               },
             ),
@@ -421,7 +427,13 @@ class _DemographicQuestionCardState extends State<DemographicQuestionCard> {
                     'freeText': widget.freeTextCtrls[ctrlKey]?.text ?? '',
                   });
                 } else {
-                  widget.onAnswerChanged(opt.id);
+                  // Always pass full map structure for proper Firestore storage
+                  widget.onAnswerChanged({
+                    'optionId': opt.id,
+                    'value': opt.value,
+                    'label': opt.label,
+                    'requiresFreeText': false,
+                  });
                 }
               },
               activeColor: kAccent,
