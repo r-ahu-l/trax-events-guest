@@ -17,6 +17,8 @@ build/
 .history
 .svn/
 .env
+.env.*
+!.env.example
 migrate_working_dir/
 
 # IntelliJ related
@@ -54,3 +56,33 @@ app.*.map.json
 
 # Firebase local CLI/state directory
 .firebase/
+
+# Firebase configuration files (SENSITIVE - DO NOT COMMIT)
+**/google-services.json
+**/GoogleService-Info.plist
+lib/firebase_options.dart
+ios/Runner/GoogleService-Info.plist
+android/app/google-services.json
+
+# Android local properties (contains SDK paths)
+android/local.properties
+
+# Secrets and keys (SENSITIVE - DO NOT COMMIT)
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+**/secrets/
+**/credentials/
+
+# API keys and tokens
+**/api_keys.dart
+**/secrets.dart
+
+# Environment files
+dotenv
+**/.env
+**/.env.local
+**/.env.*.local
+!**/.env.example
