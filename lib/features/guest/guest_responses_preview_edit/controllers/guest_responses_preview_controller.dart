@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_menu_selection_view_page.dart';
 import 'package:trax_guest_portal/models/event.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/models/demographic_response_model.dart';
@@ -13,53 +14,68 @@ import 'package:trax_guest_portal/utils/navigation/app_routes.dart';
 /// Displays the guest's event, RSVP status, and allows editing responses
 class GuestResponsesPreviewController extends GetxController {
   // Observable state
-  final isLoading = false.obs;
+  final isLoading = true.obs;
 
   // Session controller
-  final _guestSession = Get.find<GuestSessionController>();
+  final GuestSessionController _guestSession =
+      Get.find<GuestSessionController>();
 
-  // 🆕 Selected guest (for companion switching)
-  final Rxn<String> selectedGuestId = Rxn<String>();
+  // ✅ Selected guest is ALWAYS the EFFECTIVE guest id (guestId if present else docId)
+  final RxnString selectedGuestId = RxnString();
 
   // Getters for guest and event from session
   Event? get event => _guestSession.event.value;
   GuestModel? get guest => _guestSession.guest.value;
 
-  // 🆕 Get all guests in group (main + companions)
-  List<GuestModel> get allGuests => _guestSession.groupGuests;
+  // Raw group guests
+  List<GuestModel> get allGuests => _guestSession.groupGuests.toList();
+
+  // ✅ Dedup by effectiveGuestId (prevents dropdown duplicate value assertion)
+  List<GuestModel> get allGuestsUnique {
+    final seen = <String>{};
+    final out = <GuestModel>[];
+
+    for (final g in allGuests) {
+      final id = _guestSession.effectiveGuestId(g);
+      if (id == null || id.trim().isEmpty) continue;
+      if (seen.add(id)) out.add(g);
+    }
+
+    return out;
+  }
 
   final GuestFirestoreServices _firestore = GuestFirestoreServices();
 
   final RxMap<String, String> demographicOptionLabels = <String, String>{}.obs;
   String? _loadedDemographicSetId;
 
-  // 🆕 Get currently selected guest (or default to session guest)
-
+  // ✅ Current guest derived from selectedGuestId (effective id)
   GuestModel? get currentGuest {
     final id = selectedGuestId.value;
     if (id == null) return guest;
-    // Match by effective guest ID
-    return allGuests.firstWhere(
-      (g) => _guestSession.effectiveGuestId(g) == id, 
-      orElse: () => guest!
-    );
+
+    for (final g in allGuestsUnique) {
+      final gid = _guestSession.effectiveGuestId(g);
+      if (gid == id) return g;
+    }
+    return guest;
   }
 
-  // 🆕 Check if there are companions
-  bool get hasCompanions => _guestSession.hasCompanions;
-  int get companionCount => _guestSession.companionCount;
+  // Companions info
+  bool get hasCompanions => allGuestsUnique.length > 1;
+  int get companionCount => allGuestsUnique.where((g) => g.isCompanion).length;
 
-  // 🆕 Check if companion editing is allowed
-  /// Returns true if the main guest can edit companion responses
-  /// (i.e., companions were NOT invited by email)
+  // Companion editing allowed?
   bool get canEditCompanionResponses => _guestSession.canEditCompanionResponses;
 
-  // Helper to get effective guest ID for current selection
+  // ✅ Effective guest id for current selection
   String? get _currentEffectiveGuestId {
-    return selectedGuestId.value ?? _guestSession.effectiveGuestId(guest);
+    final selected = selectedGuestId.value;
+    if (selected != null && selected.trim().isNotEmpty) return selected;
+    return _guestSession.effectiveGuestId(guest);
   }
 
-  // 🔹 Getters for responses - now for selected guest
+  // Responses for selected guest
   DemographicResponseModel? get demographicsResponse {
     final guestId = _currentEffectiveGuestId;
     if (guestId == null) return null;
@@ -76,26 +92,73 @@ class GuestResponsesPreviewController extends GetxController {
         _guestSession.menuSelectionResponse.value;
   }
 
-  // Check if responses exist
   bool get hasDemographicsResponse => demographicsResponse != null;
   bool get hasMenuSelectionResponse => menuSelectionResponse != null;
 
-  // Get response counts for display
   int get demographicsAnswerCount => demographicsResponse?.answers.length ?? 0;
   int get menuItemsSelectedCount => menuSelectionResponse?.selectedCount ?? 0;
 
   @override
   void onInit() {
     super.onInit();
-    // Set default selected guest to current session guest using effective ID
-    selectedGuestId.value = _guestSession.effectiveGuestId(guest);
-    _loadGuestResponses();
+    _bootstrap();
   }
 
-  /// 🆕 Switch to a different guest (companion)
-  void selectGuest(String guestId) {
-    print('👤 Switching to guest: $guestId');
-    selectedGuestId.value = guestId;
+  Future<void> _bootstrap() async {
+    try {
+      isLoading.value = true;
+
+      // ✅ Ensure session data is loaded (important when navigating away/back)
+      await _guestSession.loadResponses();
+      await _guestSession.loadGroupGuests();
+      final orgId = (_guestSession.event.value?.organisationId ?? '').trim();
+      if (orgId.isNotEmpty &&
+          !Get.isRegistered<OrganisationPublicSettingsController>()) {
+        Get.put(OrganisationPublicSettingsController(orgId), permanent: true);
+      }
+
+      // ✅ Ensure selectedGuestId is valid for dropdown
+      _ensureSelectedValid();
+
+      // ✅ Load labels for selected guest
+      await _loadDemographicOptionLabels();
+
+      // Debug
+      debugPrint(
+        '✅ Preview bootstrap: guests=${allGuestsUnique.length} selected=${selectedGuestId.value}',
+      );
+    } catch (e, st) {
+      debugPrint('❌ GuestResponsesPreviewController bootstrap error: $e\n$st');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void _ensureSelectedValid() {
+    final guests = allGuestsUnique;
+
+    final current = selectedGuestId.value;
+    final preferred = _guestSession.effectiveGuestId(guest);
+
+    bool exists(String? id) =>
+        id != null &&
+        guests.any((g) => _guestSession.effectiveGuestId(g) == id);
+
+    if (exists(current)) return;
+
+    if (exists(preferred)) {
+      selectedGuestId.value = preferred;
+      return;
+    }
+
+    selectedGuestId.value =
+        guests.isNotEmpty ? _guestSession.effectiveGuestId(guests.first) : null;
+  }
+
+  /// Switch selected guest (pass EFFECTIVE guest id)
+  void selectGuest(String effectiveGuestId) {
+    selectedGuestId.value = effectiveGuestId;
+    _loadDemographicOptionLabels();
   }
 
   Future<void> _loadDemographicOptionLabels() async {
@@ -105,7 +168,6 @@ class GuestResponsesPreviewController extends GetxController {
     final setId = (resp.demographicQuestionSetId ?? '').trim();
     if (setId.isEmpty) return;
 
-    // cache
     if (_loadedDemographicSetId == setId &&
         demographicOptionLabels.isNotEmpty) {
       return;
@@ -123,14 +185,14 @@ class GuestResponsesPreviewController extends GetxController {
 
     for (final opts in optionsByQ.values) {
       for (final o in opts) {
-        if (o.label.trim().isEmpty) continue;
+        final label = o.label.trim();
+        if (label.isEmpty) continue;
 
-        // option docId -> label
-        map[o.id] = o.label;
+        map[o.id] = label;
 
-        // optional: if older data saved "value" instead of optionId
-        if (o.value.trim().isNotEmpty) {
-          map[o.value] = o.label;
+        final val = o.value.trim();
+        if (val.isNotEmpty) {
+          map[val] = label;
         }
       }
     }
@@ -138,95 +200,41 @@ class GuestResponsesPreviewController extends GetxController {
     demographicOptionLabels.assignAll(map);
   }
 
-  /// Load guest responses and RSVP status
-  Future<void> _loadGuestResponses() async {
-    try {
-      isLoading.value = true;
-
-      print('📋 Loading responses for guest: ${guest?.name}');
-      print('📅 Event: ${event?.name}');
-
-      // If responses aren't loaded yet, trigger load from session controller
-      if (!hasDemographicsResponse || !hasMenuSelectionResponse) {
-        await _guestSession.loadResponses();
-        await _guestSession.loadGroupGuests();
-      }
-
-      // Display loaded data
-      if (hasDemographicsResponse) {
-        await _loadDemographicOptionLabels();
-        print('✅ Demographics: $demographicsAnswerCount answers found');
-      } else {
-        print('ℹ️ No demographics response found');
-      }
-
-      if (hasMenuSelectionResponse) {
-        print('✅ Menu: $menuItemsSelectedCount items selected');
-      } else {
-        print('ℹ️ No menu selection response found');
-      }
-    } catch (e) {
-      print('❌ Error loading guest responses: $e');
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  /// Navigate to edit RSVP response
+  // Navigation helpers
   void editRsvpResponse(BuildContext context) {
-    // TODO: Implement navigation to RSVP response page
-    // Will need to create RSVP response page first
-    print('📝 Edit RSVP clicked');
-    print('   Guest: ${guest?.name}');
-    print('   Event: ${event?.name}');
+    debugPrint('📝 Edit RSVP clicked');
+    debugPrint('   Guest: ${guest?.name}');
+    debugPrint('   Event: ${event?.name}');
   }
 
-  /// Navigate to edit demographics
   void editDemographics(BuildContext context) {
     final guestId = _currentEffectiveGuestId;
-
-    // Navigate to demographics edit page with selected guest ID
-    print('📝 Edit demographics clicked');
-    print('   Guest ID: $guestId');
-    print('   Current answers: $demographicsAnswerCount');
-
+    debugPrint('📝 Edit demographics clicked guestId=$guestId');
     context.push(
       AppRoute.guestDemographicsEdit.path,
       extra: {'guestId': guestId},
     );
   }
 
-  /// Navigate to edit menu selection
   void editMenuSelection(BuildContext context) {
     final guestId = _currentEffectiveGuestId;
-
-    // Navigate to menu selection edit page with selected guest ID
-    print('📝 Edit menu selection clicked');
-    print('   Guest ID: $guestId');
-    print('   Current items: $menuItemsSelectedCount');
-
+    debugPrint('📝 Edit menu selection clicked guestId=$guestId');
     context.push(
       AppRoute.guestMenuSelectionEdit.path,
       extra: {'guestId': guestId},
     );
   }
 
-  /// Logout guest - clears session
-  /// Returns true if successful, false otherwise
   Future<bool> logout() async {
     try {
       isLoading.value = true;
-
-      // Clear session from memory and local storage
       await _guestSession.clearSession();
-
       return true;
     } catch (e) {
-      print('❌ Error during logout: $e');
+      debugPrint('❌ logout error: $e');
       return false;
     } finally {
       isLoading.value = false;
     }
   }
-
 }

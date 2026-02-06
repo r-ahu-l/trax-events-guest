@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum FoodType { veg, nonVeg }
+enum FoodType { veg, nonVeg, vegan }
 
 extension FoodTypeExt on FoodType {
   String label() {
@@ -9,8 +9,19 @@ extension FoodTypeExt on FoodType {
         return 'Veg';
       case FoodType.nonVeg:
         return 'Non-Veg';
-      default:
-        return '';
+      case FoodType.vegan:
+        return 'Vegan';
+    }
+  }
+
+  String get dbValue {
+    switch (this) {
+      case FoodType.veg:
+        return 'veg';
+      case FoodType.nonVeg:
+        return 'non_veg';
+      case FoodType.vegan:
+        return 'vegan';
     }
   }
 }
@@ -67,9 +78,7 @@ class MenuItem {
       'isDisabled': isDisabled,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-      'foodType': foodType == null
-          ? null
-          : (foodType == FoodType.veg ? 'veg' : 'non_veg'),
+      'foodType': foodType?.dbValue,
     };
   }
 
@@ -93,13 +102,21 @@ class MenuItem {
   }
 
   factory MenuItem.fromFirestore(Map<String, dynamic> data, [String? id]) {
-    final ft = data['foodType'] as String?;
+    final ftRaw = (data['foodType'] ?? '').toString().trim().toLowerCase();
+    final norm =
+        ftRaw.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
+
     FoodType? parsedFoodType;
-    if (ft == 'veg') {
+    if (norm == 'vegan' || norm == 'plantbased' || norm == 'plant-based') {
+      parsedFoodType = FoodType.vegan;
+    } else if (norm == 'veg' || norm == 'vegetarian') {
       parsedFoodType = FoodType.veg;
-    } else if (ft == 'non_veg') {
+    } else if (norm == 'nonveg' ||
+        norm == 'nonvegetarian' ||
+        norm.startsWith('non')) {
       parsedFoodType = FoodType.nonVeg;
     }
+
     return MenuItem(
       menuItemId: id ?? data['menuItemId'] as String?,
       menuId: data['menuId'] as String?,

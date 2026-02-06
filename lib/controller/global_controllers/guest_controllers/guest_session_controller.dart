@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_menu_selection_view_page.dart';
 import 'package:trax_guest_portal/models/event.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/models/demographic_response_model.dart';
@@ -220,6 +221,7 @@ class GuestSessionController extends GetxController {
   Future<void> clearSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final orgId = (event.value?.organisationId ?? '').trim();
 
       await prefs.remove(_keyGuestId);
       await prefs.remove(_keyEventId);
@@ -237,6 +239,12 @@ class GuestSessionController extends GetxController {
       groupGuests.clear();
       groupDemographicsResponses.clear();
       groupMenuResponses.clear();
+
+      if (orgId.isNotEmpty &&
+          Get.isRegistered<OrganisationPublicSettingsController>(tag: orgId)) {
+        Get.delete<OrganisationPublicSettingsController>(
+            tag: orgId, force: true);
+      }
 
       print('🗑️ Session cleared');
     } catch (e) {
@@ -280,7 +288,8 @@ class GuestSessionController extends GetxController {
       print('📝 Updating demographics response...');
 
       // updateDemographicResponse now returns the response with document ID set
-      final updatedResponse = await _responsesService.updateDemographicResponse(response);
+      final updatedResponse =
+          await _responsesService.updateDemographicResponse(response);
       demographicsResponse.value = updatedResponse;
 
       // 🆕 Also update in group map

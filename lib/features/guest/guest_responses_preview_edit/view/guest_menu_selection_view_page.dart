@@ -1,15 +1,38 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_responses_preview_controller.dart';
-import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_selection_response_view.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_selection_response_view.dart';
+import 'package:trax_guest_portal/models/guest_model.dart';
+import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 
-/// Guest Menu Selection View Page
-/// Shows menu selection responses with option to edit
-/// UI matches the Traxx menu selection page for consistency
+// keep your existing imports/constants:
+// gfBackground, kGfPurple, kBorder, kAccent, kTextDark, kTextBody, AppRoute, etc.
+
 class GuestMenuSelectionViewPage extends StatelessWidget {
   const GuestMenuSelectionViewPage({super.key});
+
+  OrganisationPublicSettingsController ensureOrgPublicSettings(String orgId) {
+    final id = orgId.trim();
+    if (id.isEmpty) {
+      throw Exception('orgId is empty');
+    }
+
+    if (Get.isRegistered<OrganisationPublicSettingsController>(tag: id)) {
+      return Get.find<OrganisationPublicSettingsController>(tag: id);
+    }
+
+    return Get.put(
+      OrganisationPublicSettingsController(id),
+      tag: id,
+      permanent: true,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,10 +43,7 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
 
     return Stack(
       children: [
-        // Purple background
         const Positioned.fill(child: ColoredBox(color: gfBackground)),
-
-        // Main scroll view
         Scrollbar(
           thumbVisibility: true,
           child: SingleChildScrollView(
@@ -58,12 +78,44 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
                           );
                         }
 
-                        final menuSelectionResponse = controller.menuSelectionResponse;
+                        // ✅ Ensure the guest public settings controller is registered
+                        // once we know the event orgId.
+                        final orgId =
+                            (controller.event?.organisationId ?? '').trim();
+                        if (orgId.isNotEmpty &&
+                            !Get.isRegistered<
+                                OrganisationPublicSettingsController>()) {
+                          Get.put(OrganisationPublicSettingsController(orgId),
+                              permanent: true);
+                        }
+
+                        final settingsCtrl = orgId.isEmpty
+                            ? null
+                            : (Get.isRegistered<
+                                        OrganisationPublicSettingsController>(
+                                    tag: orgId)
+                                ? Get.find<
+                                        OrganisationPublicSettingsController>(
+                                    tag: orgId)
+                                : Get.put(
+                                    OrganisationPublicSettingsController(orgId),
+                                    tag: orgId,
+                                    permanent: true));
+
+                        final showPrices =
+                            settingsCtrl?.showMenuItemPrices.value ?? true;
+
+                        // ✅ Real-time show/hide prices (same pattern as host)
+                        // final showPrices = ensureOrgPublicSettings(orgId)
+                        //     .showMenuItemPrices
+                        //     .value;
+
+                        final menuSelectionResponse =
+                            controller.menuSelectionResponse;
 
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Title
                             Text(
                               'Menu Selection',
                               style: GoogleFonts.poppins(
@@ -73,20 +125,26 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 14),
-
-                            // Header card with status and edit button
-                            _buildHeaderCard(context, controller, menuSelectionResponse != null, isPhone),
+                            _buildHeaderCard(
+                              context,
+                              controller,
+                              menuSelectionResponse != null,
+                              isPhone,
+                            ),
                             const SizedBox(height: 14),
-
-                            // Companion Selector (show only if there are companions AND main guest can edit)
-                            if (controller.hasCompanions && controller.canEditCompanionResponses) ...[
-                              _buildCompanionSelectorCard(context, controller, isPhone),
+                            if (controller.hasCompanions &&
+                                controller.canEditCompanionResponses) ...[
+                              _buildCompanionSelectorCard(
+                                  context, controller, isPhone),
                               const SizedBox(height: 14),
                             ],
-
-                            // Responses section
                             if (menuSelectionResponse != null)
-                              _buildResponsesSection(context, menuSelectionResponse, isPhone)
+                              _buildResponsesSection(
+                                context,
+                                menuSelectionResponse,
+                                isPhone,
+                                showPrices: showPrices, // ✅ pass through
+                              )
                             else
                               _buildEmptyState(context, isPhone),
                           ],
@@ -103,7 +161,6 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
     );
   }
 
-  /// Header card with status and edit button
   Widget _buildHeaderCard(
     BuildContext context,
     GuestResponsesPreviewController controller,
@@ -135,7 +192,9 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              hasResponses ? Icons.check_circle : Icons.restaurant_menu_outlined,
+              hasResponses
+                  ? Icons.check_circle
+                  : Icons.restaurant_menu_outlined,
               color: hasResponses ? Colors.green[700] : kGfPurple,
               size: 24,
             ),
@@ -192,12 +251,15 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
     );
   }
 
-  /// Companion selector card
   Widget _buildCompanionSelectorCard(
     BuildContext context,
     GuestResponsesPreviewController controller,
     bool isPhone,
   ) {
+    // final guests = controller.allGuestsUnique
+    //     .where((g) => (g.guestId ?? '').toString().trim().isNotEmpty)
+    //     .toList();
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -241,52 +303,76 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Obx(() => Container(
-            decoration: BoxDecoration(
-              color: gfBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kBorder, width: 1.5),
-            ),
-            child: DropdownButtonFormField<String>(
-              value: controller.selectedGuestId.value,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                prefixIcon: Icon(Icons.person_outline, color: kGfPurple),
+          Obx(() {
+            final guests = controller.allGuestsUnique;
+
+            String? effectiveId(GuestModel g) =>
+                Get.find<GuestSessionController>().effectiveGuestId(g);
+
+            final selected = controller.selectedGuestId.value;
+
+            final values = guests
+                .map(effectiveId)
+                .whereType<String>()
+                .where((v) => v.trim().isNotEmpty)
+                .toList();
+
+            final safeValue = (selected != null && values.contains(selected))
+                ? selected
+                : (values.isNotEmpty ? values.first : null);
+
+            return Container(
+              decoration: BoxDecoration(
+                color: gfBackground,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: kBorder, width: 1.5),
               ),
-              dropdownColor: Colors.white,
-              icon: Icon(Icons.arrow_drop_down, color: kGfPurple),
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                color: kTextDark,
+              child: DropdownButtonFormField<String>(
+                value: safeValue, // ✅ MUST match exactly one item
+                isExpanded: true,
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  prefixIcon: Icon(Icons.person_outline, color: kGfPurple),
+                ),
+                dropdownColor: Colors.white,
+                icon: Icon(Icons.arrow_drop_down, color: kGfPurple),
+                style: GoogleFonts.poppins(fontSize: 15, color: kTextDark),
+                items: guests
+                    .map((g) {
+                      final id = effectiveId(g);
+                      if (id == null || id.trim().isEmpty) return null;
+
+                      final label = g.isCompanion
+                          ? '${g.name} (Companion)'
+                          : '${g.name} (Main Guest)';
+
+                      return DropdownMenuItem<String>(
+                        value: id, // ✅ effective id
+                        child: Text(label),
+                      );
+                    })
+                    .whereType<DropdownMenuItem<String>>()
+                    .toList(),
+                onChanged: (id) {
+                  if (id != null)
+                    controller.selectGuest(id); // ✅ expects effective id
+                },
               ),
-              items: controller.allGuests.map((guest) {
-                final label = guest.isCompanion
-                    ? '${guest.name} (Companion)'
-                    : '${guest.name} (Main Guest)';
-                return DropdownMenuItem(
-                  value: guest.guestId,
-                  child: Text(label),
-                );
-              }).toList(),
-              onChanged: (guestId) {
-                if (guestId != null) {
-                  controller.selectGuest(guestId);
-                }
-              },
-            ),
-          )),
+            );
+          })
         ],
       ),
     );
   }
 
-  /// Responses section showing all selected menu items
   Widget _buildResponsesSection(
     BuildContext context,
-    dynamic menuSelectionResponse,
-    bool isPhone,
-  ) {
+    MenuSelectionResponseModel menuSelectionResponse,
+    bool isPhone, {
+    required bool showPrices,
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -330,13 +416,18 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          MenuSelectionResponseView(response: menuSelectionResponse),
+          if (menuSelectionResponse != null) ...[
+            const SizedBox(height: 16),
+            MenuSelectionResponseView(
+              response: menuSelectionResponse,
+              showPrices: showPrices,
+            ),
+          ]
         ],
       ),
     );
   }
 
-  /// Empty state when no selections made
   Widget _buildEmptyState(BuildContext context, bool isPhone) {
     return Container(
       decoration: BoxDecoration(
@@ -388,5 +479,40 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// ✅ Guest-side realtime settings controller (host-style pattern)
+/// Reads: orgPublicSettings/{orgId}.showMenuItemPrices
+class OrganisationPublicSettingsController extends GetxController {
+  final String orgId;
+  OrganisationPublicSettingsController(this.orgId);
+
+  final RxBool showMenuItemPrices = true.obs; // default = show
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
+
+  @override
+  void onInit() {
+    super.onInit();
+    final id = orgId.trim();
+    if (id.isEmpty) return;
+
+    _sub = FirebaseFirestore.instance
+        .collection('orgPublicSettings')
+        .doc(id)
+        .snapshots()
+        .listen((snap) {
+      final data = snap.data() ?? {};
+      showMenuItemPrices.value = (data['showMenuItemPrices'] as bool?) ?? true;
+    }, onError: (e) {
+      // keep default true if error
+      print('OrgPublicSettings stream error: $e');
+    });
+  }
+
+  @override
+  void onClose() {
+    _sub?.cancel();
+    super.onClose();
   }
 }

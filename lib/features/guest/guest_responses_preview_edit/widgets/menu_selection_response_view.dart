@@ -4,14 +4,18 @@ import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'dart:math';
 
-/// Widget to display menu selection response details in read-only mode
 class MenuSelectionResponseView extends StatelessWidget {
   final MenuSelectionResponseModel response;
+
+  /// true => show prices, false => hide prices
+  final bool showPrices;
 
   const MenuSelectionResponseView({
     super.key,
     required this.response,
+    this.showPrices = true,
   });
 
   @override
@@ -21,10 +25,7 @@ class MenuSelectionResponseView extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: Text(
           'No menu items selected yet',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            color: kTextBody,
-          ),
+          style: GoogleFonts.poppins(fontSize: 14, color: kTextBody),
         ),
       );
     }
@@ -36,10 +37,8 @@ class MenuSelectionResponseView extends StatelessWidget {
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(16.0),
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: kGfPurple,
-              ),
+              child:
+                  CircularProgressIndicator(strokeWidth: 3, color: kGfPurple),
             ),
           );
         }
@@ -49,10 +48,7 @@ class MenuSelectionResponseView extends StatelessWidget {
             padding: const EdgeInsets.all(16.0),
             child: Text(
               'Error loading menu items',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Colors.red[700],
-              ),
+              style: GoogleFonts.poppins(fontSize: 14, color: Colors.redAccent),
             ),
           );
         }
@@ -63,120 +59,139 @@ class MenuSelectionResponseView extends StatelessWidget {
             padding: const EdgeInsets.all(16.0),
             child: Text(
               'No menu items found',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: kTextBody,
-              ),
+              style: GoogleFonts.poppins(fontSize: 14, color: kTextBody),
             ),
           );
         }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: menuItems.map((item) {
-            return _buildMenuItemCard(context, item);
-          }).toList(),
+          children: menuItems
+              .map((item) => _buildMenuItemCard(context, item))
+              .toList(),
         );
       },
     );
   }
 
-  /// Build individual menu item card with photo
+  // ─────────────────────────────────────────────
+  // UI
+  // ─────────────────────────────────────────────
   Widget _buildMenuItemCard(BuildContext context, MenuItem item) {
+    final w = MediaQuery.sizeOf(context).width;
+
+    final isPhone = w < 600;
+    final isTablet = w >= 600 && w < 1024;
+
+    final imageSize = isPhone
+        ? 84.0
+        : isTablet
+            ? 96.0
+            : 110.0;
+    final pad = isPhone ? 12.0 : 14.0;
+
+    final iconBox = isPhone
+        ? 24.0
+        : isTablet
+            ? 26.0
+            : 28.0; // ✅ bigger symbol
+    final nameFs = isPhone
+        ? 16.0
+        : isTablet
+            ? 17.0
+            : 18.0; // ✅ bigger name
+    final catFs = isPhone
+        ? 12.5
+        : isTablet
+            ? 13.5
+            : 14.0; // ✅ bigger chip
+    final catHPad = isPhone ? 10.0 : 12.0;
+    final catVPad = isPhone ? 6.0 : 7.0;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12.0),
       decoration: BoxDecoration(
         color: gfBackground,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: kBorder, width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Photo or placeholder
+          // Photo
           ClipRRect(
             borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(11),
-              bottomLeft: Radius.circular(11),
+              topLeft: Radius.circular(13),
+              bottomLeft: Radius.circular(13),
             ),
-            child: _buildItemImage(item),
+            child: _buildItemImage(item, imageSize),
           ),
-          
-          // Item details
+
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(pad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Name and food type badge row
+                  // Name + icon
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Food type indicator
                       if (item.foodType != null) ...[
-                        _buildFoodTypeIcon(item.foodType!),
-                        const SizedBox(width: 8),
+                        _buildFoodTypeIcon(item.foodType!, boxSize: iconBox),
+                        const SizedBox(width: 10),
                       ],
-                      
-                      // Name
                       Expanded(
                         child: Text(
                           item.name,
                           style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontSize: nameFs,
+                            fontWeight: FontWeight.w700,
                             color: kTextDark,
+                            height: 1.15,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  
-                  // Category
+
+                  // Category chip
                   if (item.category.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: catHPad,
+                        vertical: catVPad,
+                      ),
                       decoration: BoxDecoration(
-                        color: kAccent.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(6),
+                        color: kAccent.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: kAccent.withOpacity(0.25)),
                       ),
                       child: Text(
                         item.category,
                         style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontSize: catFs,
+                          fontWeight: FontWeight.w600,
                           color: kAccent,
+                          height: 1.0,
                         ),
                       ),
                     ),
                   ],
-                  
+
                   // Description
-                  if (item.description != null && item.description!.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                  if (item.description != null &&
+                      item.description!.isNotEmpty) ...[
+                    const SizedBox(height: 10),
                     Text(
                       item.description!,
-                      maxLines: 2,
+                      maxLines: isPhone ? 2 : 3,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
-                        fontSize: 13,
+                        fontSize: isPhone ? 13.5 : 14,
                         color: kTextBody,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                  
-                  // Price if available
-                  if (item.price != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '\$${item.price!.toStringAsFixed(2)}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: kGfPurple,
+                        height: 1.45,
                       ),
                     ),
                   ],
@@ -189,21 +204,18 @@ class MenuSelectionResponseView extends StatelessWidget {
     );
   }
 
-  /// Build item image or placeholder
-  Widget _buildItemImage(MenuItem item) {
-    const double imageSize = 100;
-    
+  Widget _buildItemImage(MenuItem item, double size) {
     if (item.imageUrl != null && item.imageUrl!.isNotEmpty) {
       return Image.network(
         item.imageUrl!,
-        width: imageSize,
-        height: imageSize,
+        width: size,
+        height: size,
         fit: BoxFit.cover,
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
           return Container(
-            width: imageSize,
-            height: imageSize,
+            width: size,
+            height: size,
             color: kBorder.withOpacity(0.3),
             child: Center(
               child: CircularProgressIndicator(
@@ -217,16 +229,13 @@ class MenuSelectionResponseView extends StatelessWidget {
             ),
           );
         },
-        errorBuilder: (context, error, stackTrace) {
-          return _buildPlaceholder(imageSize);
-        },
+        errorBuilder: (_, __, ___) => _buildPlaceholder(size),
       );
     }
-    
-    return _buildPlaceholder(imageSize);
+
+    return _buildPlaceholder(size);
   }
 
-  /// Build placeholder for missing image
   Widget _buildPlaceholder(double size) {
     return Container(
       width: size,
@@ -235,60 +244,109 @@ class MenuSelectionResponseView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.restaurant_menu,
-            size: 32,
-            color: kGfPurple.withOpacity(0.4),
-          ),
+          Icon(Icons.restaurant_menu,
+              size: size * 0.32, color: kGfPurple.withOpacity(0.4)),
           const SizedBox(height: 4),
           Text(
             'No image',
             style: GoogleFonts.poppins(
-              fontSize: 10,
-              color: kGfPurple.withOpacity(0.5),
-            ),
+                fontSize: 10, color: kGfPurple.withOpacity(0.5)),
           ),
         ],
       ),
     );
   }
 
-  /// Build food type icon (veg/non-veg)
-  Widget _buildFoodTypeIcon(FoodType foodType) {
-    final isVeg = foodType == FoodType.veg;
+  /// ✅ Food type symbol:
+  /// - Vegan => LEAF icon (was used for Veg before)
+  /// - Veg   => green dot in square
+  /// - Non-Veg => red dot in square
+  Widget _buildFoodTypeIcon(FoodType foodType, {required double boxSize}) {
+    Color border;
+    Color bg;
+    Widget inner;
+
+    switch (foodType) {
+      case FoodType.vegan:
+        border = const Color(0xFF0F766E); // teal
+        bg = border.withOpacity(0.10);
+        inner = Icon(
+          Icons.eco_rounded, // ✅ leaf icon for Vegan
+          size: boxSize * 0.70, // ✅ bigger
+          color: border,
+        );
+        break;
+
+      case FoodType.veg:
+        border = const Color(0xFF16A34A); // green
+        bg = border.withOpacity(0.10);
+        inner = Container(
+          width: boxSize * 0.34,
+          height: boxSize * 0.34,
+          decoration: BoxDecoration(color: border, shape: BoxShape.circle),
+        );
+        break;
+
+      case FoodType.nonVeg:
+        border = const Color(0xFFDC2626); // red
+        bg = border.withOpacity(0.10);
+        inner = Container(
+          width: boxSize * 0.34,
+          height: boxSize * 0.34,
+          decoration: BoxDecoration(color: border, shape: BoxShape.circle),
+        );
+        break;
+    }
+
     return Container(
-      padding: const EdgeInsets.all(4),
+      width: boxSize,
+      height: boxSize,
       decoration: BoxDecoration(
-        color: isVeg ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: isVeg ? Colors.green : Colors.red,
-          width: 1.5,
-        ),
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: border, width: 1.6),
       ),
-      child: Icon(
-        isVeg ? Icons.eco : Icons.circle,
-        size: 12,
-        color: isVeg ? Colors.green[700] : Colors.red[700],
-      ),
+      child: Center(child: inner),
     );
   }
 
+  // ─────────────────────────────────────────────
+  // Firestore fetch (handles whereIn max 10)
+  // ─────────────────────────────────────────────
   Future<List<MenuItem>> _fetchMenuItems() async {
     try {
-      if (response.selectedMenuItemIds.isEmpty) {
-        return [];
+      final ids = response.selectedMenuItemIds;
+      if (ids.isEmpty) return [];
+
+      // Firestore whereIn has a limit (commonly 10)
+      final chunks = <List<String>>[];
+      for (int i = 0; i < ids.length; i += 10) {
+        chunks.add(ids.sublist(i, min(i + 10, ids.length)));
       }
 
-      final snapshot = await FirebaseFirestore.instance
-          .collection('menu_items')
-          .where(FieldPath.documentId, whereIn: response.selectedMenuItemIds)
-          .get();
+      final docs = <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+      for (final c in chunks) {
+        final snap = await FirebaseFirestore.instance
+            .collection('menu_items')
+            .where(FieldPath.documentId, whereIn: c)
+            .get();
+        docs.addAll(snap.docs);
+      }
 
-      return snapshot.docs
-          .map((doc) => MenuItem.fromFirestore(doc.data(), doc.id))
-          .toList();
+      final byId = <String, MenuItem>{};
+      for (final d in docs) {
+        byId[d.id] = MenuItem.fromFirestore(d.data(), d.id);
+      }
+
+      // Preserve the selection order
+      final out = <MenuItem>[];
+      for (final id in ids) {
+        final m = byId[id];
+        if (m != null) out.add(m);
+      }
+      return out;
     } catch (e) {
+      // ignore: avoid_print
       print('❌ Error fetching menu items: $e');
       return [];
     }
