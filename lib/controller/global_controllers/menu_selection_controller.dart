@@ -64,8 +64,7 @@ class MenuSelectionController extends GetxController {
 
   /// Visible items (ungrouped)
   List<MenuItemDto> get dietFilteredUngrouped {
-    final pref = dietPref.value;
-    if (pref == null) return const [];
+    final pref = dietPref.value ?? DietPreference.all;
     return filteredItems.where((it) => matchesDiet(it, pref)).toList();
   }
 
@@ -112,10 +111,9 @@ class MenuSelectionController extends GetxController {
 
   void setDietPreference(DietPreference pref) {
     dietPref.value = pref;
-
-    // keep your existing filter aligned
-    vegFilter.value =
-        (pref == DietPreference.both) ? null : (pref == DietPreference.veg);
+    vegFilter.value = (pref == DietPreference.all)
+        ? null
+        : (pref == DietPreference.nonVeg ? false : true);
 
     _dropInvalidSelections();
   }
@@ -403,7 +401,7 @@ class MenuSelectionController extends GetxController {
 
       selectedIds.clear();
       selectedIds.addAll(selectedItemIds);
-      dietPref.value ??= DietPreference.both;
+      dietPref.value ??= DietPreference.all;
 
       eventName.value = 'Menu Preview';
     } catch (e) {
@@ -471,7 +469,9 @@ class MenuSelectionController extends GetxController {
 
     if (dietPref.value == null) {
       return SubmitResult(
-          success: false, error: 'Please select Veg / Non-Veg / Both first');
+        success: false,
+        error: 'Please select Veg / Non-Veg / Vegan / All first',
+      );
     }
 
     // ✅ Require a pick from each group (radio)

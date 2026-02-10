@@ -26,6 +26,57 @@ extension FoodTypeExt on FoodType {
   }
 }
 
+enum DietPreference { all, veg, nonVeg, vegan }
+
+extension DietPreferenceX on DietPreference {
+  String get dbValue {
+    switch (this) {
+      case DietPreference.all:
+        return 'all';
+      case DietPreference.veg:
+        return 'veg';
+      case DietPreference.nonVeg:
+        return 'non_veg';
+      case DietPreference.vegan:
+        return 'vegan';
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case DietPreference.all:
+        return 'All';
+      case DietPreference.veg:
+        return 'Veg';
+      case DietPreference.nonVeg:
+        return 'Non-Veg';
+      case DietPreference.vegan:
+        return 'Vegan';
+    }
+  }
+
+  static DietPreference fromDb(String? v) {
+    final s = (v ?? '').trim().toLowerCase();
+    final norm = s.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
+
+    if (norm == 'vegan' || norm == 'plantbased') return DietPreference.vegan;
+    if (norm == 'veg' || norm == 'vegetarian') return DietPreference.veg;
+    if (norm.startsWith('non') || norm == 'nonveg' || norm == 'nonvegetarian') {
+      return DietPreference.nonVeg;
+    }
+
+    // legacy -> all
+    if (norm == 'both' ||
+        norm == 'nopreference' ||
+        norm == 'all' ||
+        norm.isEmpty) {
+      return DietPreference.all;
+    }
+
+    return DietPreference.all;
+  }
+}
+
 class MenuItem {
   final String? menuItemId; // Firestore doc id
   final String? menuId; // Links to menus/{menuId}
@@ -95,9 +146,7 @@ class MenuItem {
       'price': price,
       'isDisabled': isDisabled,
       'updatedAt': FieldValue.serverTimestamp(),
-      'foodType': foodType == null
-          ? null
-          : (foodType == FoodType.veg ? 'veg' : 'non_veg'),
+      'foodType': foodType?.dbValue,
     };
   }
 
@@ -107,7 +156,7 @@ class MenuItem {
         ftRaw.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
 
     FoodType? parsedFoodType;
-    if (norm == 'vegan' || norm == 'plantbased' || norm == 'plant-based') {
+    if (norm == 'vegan' || norm == 'plantbased') {
       parsedFoodType = FoodType.vegan;
     } else if (norm == 'veg' || norm == 'vegetarian') {
       parsedFoodType = FoodType.veg;
@@ -269,11 +318,19 @@ class MenuItemDto {
   }
 
   static bool? _deriveIsVegFromFoodType(String? ft) {
-    final s = (ft ?? '').trim().toLowerCase();
-    if (s.isEmpty) return null;
-    if (s == 'veg' || s == 'vegetarian') return true;
-    if (s == 'non-veg' || s == 'nonveg' || s == 'non vegetarian') return false;
-    if (s.contains('non')) return false;
+    final raw = (ft ?? '').trim().toLowerCase();
+    if (raw.isEmpty) return null;
+
+    final norm =
+        raw.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
+
+    if (norm == 'vegan' || norm == 'plantbased')
+      return true; // vegan is veg-safe
+    if (norm == 'veg' || norm == 'vegetarian') return true;
+
+    if (norm.startsWith('non') || norm == 'nonveg' || norm == 'nonvegetarian')
+      return false;
+
     return null;
   }
 
@@ -304,47 +361,26 @@ class MenuItemDto {
   }
 }
 
-enum DietPreference { veg, nonVeg, both }
-
-extension DietPreferenceX on DietPreference {
-  String get dbValue {
-    switch (this) {
-      case DietPreference.veg:
-        return 'veg';
-      case DietPreference.nonVeg:
-        return 'non_veg';
-      case DietPreference.both:
-        return 'both';
-    }
-  }
-
-  String get label {
-    switch (this) {
-      case DietPreference.veg:
-        return 'Veg';
-      case DietPreference.nonVeg:
-        return 'Non-Veg';
-      case DietPreference.both:
-        return 'Both';
-    }
-  }
-
-  static DietPreference? fromDb(String? v) {
-    final s = (v ?? '').trim();
-    if (s == 'veg') return DietPreference.veg;
-    if (s == 'non_veg' || s == 'non-veg') return DietPreference.nonVeg;
-    if (s == 'both') return DietPreference.both;
-    return null;
-  }
-}
-
 bool matchesDiet(MenuItemDto it, DietPreference pref) {
-  final v = it.isVeg; // true=veg, false=non-veg, null=unknown
-  if (pref == DietPreference.both) return true;
+  if (pref == DietPreference.all) return true;
 
-  // ✅ keep “unknown” visible (so items without tags don't disappear)
-  if (v == null) return true;
+  final ft = (it.foodType ?? '').trim().toLowerCase();
+  final norm = ft.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
 
-  if (pref == DietPreference.veg) return v == true;
-  return v == false; // nonVeg
+  if (pref == DietPreference.vegan) {
+    return norm == 'vegan' || norm == 'plantbased';
+  }
+
+  if (pref == DietPreference.veg) {
+    return norm == 'veg' || norm == 'vegetarian';
+  }
+
+  if (pref == DietPreference.nonVeg) {
+    return norm.startsWith('non') ||
+        norm.contains('nonveg') ||
+        norm.contains('nonvegetarian');
+  }
+
+  // keep unknown visible
+  return true;
 }

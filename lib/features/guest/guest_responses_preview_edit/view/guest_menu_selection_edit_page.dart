@@ -6,6 +6,7 @@ import 'package:trax_guest_portal/controller/global_controllers/snackbar_message
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_menu_selection_edit_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_item_card.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'package:trax_guest_portal/models/menu_item.dart';
 
 /// Page for editing menu selection responses
 /// UI matches the Traxx menu selection page for consistency
@@ -613,9 +614,11 @@ class _GuestMenuSelectionEditPageState
               spacing: 10,
               runSpacing: 10,
               children: [
-                chip(DietPreference.veg, Icons.eco_rounded),
+                chip(
+                    DietPreference.veg, Icons.circle), // or any icon you prefer
                 chip(DietPreference.nonVeg, Icons.restaurant_rounded),
-                chip(DietPreference.both, Icons.all_inclusive_rounded),
+                chip(DietPreference.vegan, Icons.eco_rounded),
+                chip(DietPreference.all, Icons.all_inclusive_rounded),
               ],
             ),
           ],

@@ -6,24 +6,6 @@ import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Diet preference options
-enum DietPreference {
-  veg,
-  nonVeg,
-  both;
-
-  String get label {
-    switch (this) {
-      case DietPreference.veg:
-        return 'Veg';
-      case DietPreference.nonVeg:
-        return 'Non-Veg';
-      case DietPreference.both:
-        return 'Both';
-    }
-  }
-}
-
 /// Controller for editing menu selection responses
 class GuestMenuSelectionEditController extends GetxController {
   final isLoading = false.obs;
@@ -125,20 +107,27 @@ class GuestMenuSelectionEditController extends GetxController {
   List<MenuItem> get filteredMenuItems {
     var items = menuItems.toList();
 
-    // Filter by diet preference
-    if (dietPref.value != null && dietPref.value != DietPreference.both) {
+    final pref = dietPref.value ?? DietPreference.all;
+
+    if (pref != DietPreference.all) {
       items = items.where((item) {
-        if (dietPref.value == DietPreference.veg) {
-          return item.foodType == FoodType.veg;
-        } else if (dietPref.value == DietPreference.nonVeg) {
-          return item.foodType == FoodType.nonVeg;
+        final ft = item.foodType;
+
+        if (pref == DietPreference.veg) {
+          return ft == FoodType.veg;
         }
+
+        if (pref == DietPreference.nonVeg) {
+          return ft == FoodType.nonVeg;
+        }
+
+        if (pref == DietPreference.vegan) {
+          return ft == FoodType.vegan;
+        }
+
         return true;
       }).toList();
     }
-
-    // Note: Allergen filtering would go here if MenuItem model had allergens field
-    // For now, allergen selection is UI only
 
     return items;
   }
