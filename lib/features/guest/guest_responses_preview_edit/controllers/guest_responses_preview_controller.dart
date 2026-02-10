@@ -92,6 +92,8 @@ class GuestResponsesPreviewController extends GetxController {
         _guestSession.menuSelectionResponse.value;
   }
 
+  String? get coverImageUrl => _guestSession.coverImageDownloadUrl.value;
+
   bool get hasDemographicsResponse => demographicsResponse != null;
   bool get hasMenuSelectionResponse => menuSelectionResponse != null;
 

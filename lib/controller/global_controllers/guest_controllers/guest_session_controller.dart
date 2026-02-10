@@ -9,6 +9,7 @@ import 'package:trax_guest_portal/models/demographic_response_model.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/services/firestore_services/firestore_services.dart';
 import 'package:trax_guest_portal/services/guest_responses_service.dart';
+import 'package:trax_guest_portal/services/storage_services.dart';
 
 /// Global controller for managing guest session state
 /// Handles authentication, session persistence, and guest data across the app
@@ -26,6 +27,8 @@ class GuestSessionController extends GetxController {
       Rxn<DemographicResponseModel>();
   final Rxn<MenuSelectionResponseModel> menuSelectionResponse =
       Rxn<MenuSelectionResponseModel>();
+  final RxList<String> photoBoothUrls = <String>[].obs;
+  final RxnString coverImageDownloadUrl = RxnString();
 
   // 🆕 Group management (main guest + companions)
   final RxList<GuestModel> groupGuests = <GuestModel>[].obs;
@@ -40,6 +43,7 @@ class GuestSessionController extends GetxController {
   // Services
   final _firestoreServices = FirestoreServices();
   final _responsesService = GuestResponsesService();
+  final _storageServices = StorageServices();
 
   // Shared preferences keys
   static const String _keyGuestId = 'guest_session_guest_id';
@@ -124,6 +128,8 @@ class GuestSessionController extends GetxController {
 
       event.value = loadedEvent;
       guest.value = loadedGuest;
+      await _resolveCoverImage(loadedEvent);
+      await _resolvePhotoBooth(loadedEvent.photoBooth);
 
       final gid = effectiveGuestId(loadedGuest);
       final eid = loadedEvent.eventId;
@@ -234,6 +240,8 @@ class GuestSessionController extends GetxController {
       // 🔹 Clear response data
       demographicsResponse.value = null;
       menuSelectionResponse.value = null;
+      photoBoothUrls.clear();
+      coverImageDownloadUrl.value = null;
 
       // 🆕 Clear group data
       groupGuests.clear();
@@ -527,5 +535,40 @@ class GuestSessionController extends GetxController {
   void onClose() {
     // Clean up resources
     super.onClose();
+  }
+
+  Future<void> _resolvePhotoBooth(List<String>? paths) async {
+    try {
+      final urls = await _storageServices.loadImageURLs(paths);
+      photoBoothUrls.assignAll(urls);
+    } catch (e) {
+      debugPrint('❌ Failed to resolve photo booth URLs: $e');
+      photoBoothUrls.clear();
+    }
+  }
+
+  Future<void> _resolveCoverImage(Event eventData) async {
+    final raw = (eventData.coverImageUrl ?? '').trim();
+    if (raw.isEmpty) {
+      coverImageDownloadUrl.value = null;
+      return;
+    }
+
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      coverImageDownloadUrl.value = raw;
+      event.value = eventData.copyWith(coverImageDownloadUrl: raw);
+      return;
+    }
+
+    try {
+      final url = await _storageServices.loadImageURL(raw);
+      final cleaned = (url ?? '').trim();
+      coverImageDownloadUrl.value = cleaned.isEmpty ? null : cleaned;
+      event.value =
+          eventData.copyWith(coverImageDownloadUrl: coverImageDownloadUrl.value);
+    } catch (e) {
+      debugPrint('❌ Failed to resolve cover image: $e');
+      coverImageDownloadUrl.value = null;
+    }
   }
 }

@@ -25,6 +25,7 @@ class Event {
   final EventStatus status;
   List<MenuCategory> selectableCategories;
   List<String>? selectedMenus;
+  final List<String>? photoBooth;
 
   // NEW fields required by controllers
   final String? selectedMenuId;
@@ -85,6 +86,7 @@ class Event {
     this.maxInviteByGuest = 0, // Default to 0
     this.selectableCategories = const [],
     this.selectedMenus,
+    this.photoBooth,
     // new fields
     this.selectedMenuId,
     this.selectedMenuItemIds,
@@ -144,6 +146,10 @@ class Event {
             ?.map((e) => e as String)
             .toList();
 
+    final photoBoothList = (data['photoBooth'] as List<dynamic>?)
+        ?.map((e) => e as String)
+        .toList();
+
     return Event(
       eventId: data['eventId'] as String?,
       organisationId: data['organisationId'] as String,
@@ -181,6 +187,7 @@ class Event {
               .toList() ??
           [],
       selectedMenus: selectedMenusList,
+      photoBooth: photoBoothList,
       // NEW fields
       selectedMenuId: data['selectedMenuId'] as String?,
       selectedMenuItemIds: selectedMenuItemIdsList,
@@ -246,6 +253,7 @@ class Event {
       'selectableMenuCategories':
           selectableCategories.map((e) => e.name).toList(),
       'selectedMenus': selectedMenus ?? [],
+      'photoBooth': photoBooth ?? [],
       // NEW fields included
       'selectedMenuId': selectedMenuId,
       'selectedMenuItemIds': selectedMenuItemIds ?? [],
@@ -290,6 +298,7 @@ class Event {
     int? maxInviteByGuest,
     List<MenuCategory>? selectableCategories,
     bool? isDisabled,
+    List<String>? photoBooth,
     // NEW copyWith options:
     List<String>? selectedMenus,
     String? selectedMenuId,
@@ -330,6 +339,7 @@ class Event {
       selectableCategories: selectableCategories ?? this.selectableCategories,
       isDisabled: isDisabled ?? this.isDisabled,
       selectedMenus: selectedMenus ?? this.selectedMenus,
+      photoBooth: photoBooth ?? this.photoBooth,
       selectedMenuId: selectedMenuId ?? this.selectedMenuId,
       selectedMenuItemIds: selectedMenuItemIds ?? this.selectedMenuItemIds,
       selectedDemographicQuestionSetId: selectedDemographicQuestionSetId ??
@@ -373,6 +383,7 @@ Event {
   selectedMenuId: $selectedMenuId
   selectedMenuItemIds: $selectedMenuItemIds
   selectedDemographicQuestionSetId: $selectedDemographicQuestionSetId
+  photoBooth: $photoBooth
   isDisabled: $isDisabled
   createdAt: $createdAt
   updatedAt: $updatedAt
