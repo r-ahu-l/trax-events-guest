@@ -3,7 +3,7 @@ import 'package:trax_guest_portal/models/event.dart';
 import 'package:trax_guest_portal/theme/styled_app_text.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
 
-/// Card displaying event information with integrated photo gallery
+/// Card displaying event information
 class EventInfoCard extends StatelessWidget {
   final Event event;
 

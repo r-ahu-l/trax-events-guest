@@ -140,24 +140,25 @@ class PhotoBoothEmptyState extends StatelessWidget {
               child: Column(
                 children: [
                   PhotoBoothInfoTile(
-                    icon: Icons.celebration_outlined,
-                    iconColor: Colors.orange,
-                    title: 'Enjoy the event',
-                    subtitle: 'Strike a pose at the photo booth',
-                  ),
-                  const SizedBox(height: 12),
-                  PhotoBoothInfoTile(
                     icon: Icons.cloud_upload_outlined,
                     iconColor: AppColors.primaryAccent,
                     title: 'Photos uploaded automatically',
-                    subtitle: 'Check back soon for your memories',
+                    subtitle: 'Check back soon for the memories',
                   ),
                   const SizedBox(height: 12),
                   PhotoBoothInfoTile(
                     icon: Icons.notifications_active_outlined,
                     iconColor: Colors.green,
                     title: 'Stay tuned',
-                    subtitle: 'New photos may be added throughout the event',
+                    subtitle: 'New photos may be added later',
+                  ),
+                  const SizedBox(height: 12),
+                  PhotoBoothInfoTile(
+                    icon: Icons.celebration_outlined,
+                    iconColor: Colors.orange,
+                    title: 'Enjoy the event',
+                    // subtitle: 'Strike a pose at the photo booth',
+                    subtitle: '',
                   ),
                 ],
               ),
