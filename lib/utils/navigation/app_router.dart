@@ -22,6 +22,7 @@ import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/vi
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_demographics_edit_page.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_menu_selection_edit_page.dart';
 import 'package:trax_guest_portal/features/guest/guest_feed_page/view/guest_feed_page.dart';
+import 'package:trax_guest_portal/features/guest/photo_booth/view/guest_photo_booth_page.dart';
 
 /// Router setup for the Traxx Guest Portal.
 /// Guest-only navigation structure with go_router.
@@ -114,6 +115,12 @@ GoRouter buildRouter() {
           GoRoute(
             path: AppRoute.guestMenuSelectionView.path,
             builder: (context, state) => const GuestMenuSelectionViewPage(),
+          ),
+
+          // Guest photo booth page (authenticated)
+          GoRoute(
+            path: AppRoute.guestPhotoBooth.path,
+            builder: (context, state) => const GuestPhotoBoothPage(),
           ),
 
           // Guest demographics edit page (authenticated)

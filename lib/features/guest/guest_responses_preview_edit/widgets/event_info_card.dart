@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/event.dart';
 import 'package:trax_guest_portal/theme/styled_app_text.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
-import 'package:trax_guest_portal/helper/screen_size.dart';
-import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
-import 'package:trax_guest_portal/features/guest/widgets/photo_booth_slider.dart';
 
 /// Card displaying event information with integrated photo gallery
 class EventInfoCard extends StatelessWidget {
@@ -18,86 +14,31 @@ class EventInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session = Get.find<GuestSessionController>();
-
-    return Obx(() {
-      final photos = session.photoBoothUrls.toList();
-      final hasPhotos = photos.isNotEmpty;
-      final isDesktop = ScreenSize.isDesktop(context);
-      final isTablet = ScreenSize.isTablet(context);
-      final isWideLayout = hasPhotos && (isTablet || isDesktop);
-
-      return Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.borderSubtle, width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-            BoxShadow(
-              color: Colors.black.withOpacity(0.02),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Main content area
-              Padding(
-                padding: EdgeInsets.all(isDesktop ? 28 : (isTablet ? 24 : 20)),
-                child: isWideLayout
-                    ? _buildWideLayout(context, photos)
-                    : _buildNarrowLayout(context, photos, hasPhotos),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderSubtle, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
-        ),
-      );
-    });
-  }
-
-  /// Wide layout for tablet/desktop with side-by-side arrangement
-  Widget _buildWideLayout(BuildContext context, List<String> photos) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Event info section
-        Expanded(
-          flex: 5,
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
           child: _buildInfoSection(context),
         ),
-        const SizedBox(width: 32),
-        // Photo gallery section
-        Expanded(
-          flex: 4,
-          child: _buildPhotoSection(context, photos),
-        ),
-      ],
-    );
-  }
-
-  /// Narrow layout for mobile with stacked arrangement
-  Widget _buildNarrowLayout(
-      BuildContext context, List<String> photos, bool hasPhotos) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Photo section at top for mobile (if photos exist)
-        if (hasPhotos) ...[
-          _buildPhotoSection(context, photos),
-          const SizedBox(height: 24),
-        ],
-        // Event info section
-        _buildInfoSection(context),
-      ],
+      ),
     );
   }
 
@@ -182,33 +123,6 @@ class EventInfoCard extends StatelessWidget {
             isMultiLine: true,
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _buildPhotoSection(BuildContext context, List<String> photos) {
-    final isDesktop = ScreenSize.isDesktop(context);
-    final isTablet = ScreenSize.isTablet(context);
-
-    // Calculate appropriate height based on screen size
-    final sliderHeight = isDesktop ? 260.0 : (isTablet ? 220.0 : 200.0);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionHeader(
-          context,
-          icon: Icons.photo_library_outlined,
-          title: 'Event Gallery',
-          subtitle:
-              '${photos.length} ${photos.length == 1 ? 'photo' : 'photos'}',
-        ),
-        const SizedBox(height: 16),
-        PhotoBoothSlider(
-          photos: photos,
-          height: sliderHeight,
-          borderRadius: 14,
-        ),
       ],
     );
   }

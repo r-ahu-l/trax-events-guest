@@ -39,7 +39,8 @@ class _GuestNavigationRailWrapperState extends State<GuestNavigationRailWrapper>
     if (location.startsWith(AppRoute.guestResponsesPreview.path)) return 0;
     if (location.startsWith(AppRoute.guestDemographicsView.path)) return 1;
     if (location.startsWith(AppRoute.guestMenuSelectionView.path)) return 2;
-    if (location.startsWith(AppRoute.guestFeed.path)) return 3;
+    if (location.startsWith(AppRoute.guestPhotoBooth.path)) return 3;
+    if (location.startsWith(AppRoute.guestFeed.path)) return 4;
     // Add more guest routes here as needed
     return 0;
   }
@@ -56,9 +57,12 @@ class _GuestNavigationRailWrapperState extends State<GuestNavigationRailWrapper>
         pushAndRemoveAllRoute(AppRoute.guestMenuSelectionView, context);
         return;
       case 3:
-        pushAndRemoveAllRoute(AppRoute.guestFeed, context);
+        pushAndRemoveAllRoute(AppRoute.guestPhotoBooth, context);
         return;
       case 4:
+        pushAndRemoveAllRoute(AppRoute.guestFeed, context);
+        return;
+      case 5:
         // Logout
         try {
           await guestSession.clearSession();
@@ -143,6 +147,11 @@ class _GuestNavigationRailWrapperState extends State<GuestNavigationRailWrapper>
         label: 'Menu',
         icon: Icons.restaurant_menu_outlined,
         selectedIcon: Icons.restaurant_menu,
+      ),
+      const NavItemData(
+        label: 'Photo Booth',
+        icon: Icons.photo_camera_outlined,
+        selectedIcon: Icons.photo_camera,
       ),
       const NavItemData(
         label: 'Feed',

@@ -7,6 +7,7 @@ enum AppRoute {
   guestResponsesPreview('/guest-responses-preview'),
   guestDemographicsView('/guest-demographics-view'),
   guestMenuSelectionView('/guest-menu-selection-view'),
+  guestPhotoBooth('/guest-photo-booth'),
   guestDemographicsEdit('/guest-demographics-edit'),
   guestMenuSelectionEdit('/guest-menu-selection-edit'),
   guestFeed('/guest-feed'),
