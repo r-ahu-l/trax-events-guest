@@ -40,6 +40,10 @@ class GuestSessionController extends GetxController {
   final RxnString _currentInvitationId = RxnString();
   final RxnString _currentToken = RxnString();
 
+  // 🆕 Cached credentials for synchronous checks
+  String? _cachedInvitationCode;
+  String? _cachedBatchId;
+
   // Services
   final _firestoreServices = FirestoreServices();
   final _responsesService = GuestResponsesService();
@@ -216,6 +220,10 @@ class GuestSessionController extends GetxController {
       await prefs.setString(_keyInvitationCode, invitationCode);
       await prefs.setString(_keyBatchId, batchId);
 
+      // 🆕 Cache credentials in memory for synchronous checks
+      _cachedInvitationCode = invitationCode;
+      _cachedBatchId = batchId;
+
       print('💾 Session saved to local storage');
     } catch (e) {
       print('❌ Error saving session: $e');
@@ -233,6 +241,10 @@ class GuestSessionController extends GetxController {
       await prefs.remove(_keyEventId);
       await prefs.remove(_keyInvitationCode);
       await prefs.remove(_keyBatchId);
+
+      // 🆕 Clear cached credentials
+      _cachedInvitationCode = null;
+      _cachedBatchId = null;
 
       event.value = null;
       guest.value = null;
@@ -531,6 +543,53 @@ class GuestSessionController extends GetxController {
     return isInvitingCompanionsByEmail.value != true;
   }
 
+  /// Check if the current session credentials match the provided credentials
+  /// Returns true if the cached credentials match the provided ones
+  bool _credentialsMatch(String invitationCode, String batchId) {
+    return _cachedInvitationCode == invitationCode && _cachedBatchId == batchId;
+  }
+
+  /// Ensures the active session matches the provided credentials.
+  /// If logged in with different credentials, clears session and logs in with new ones.
+  /// If no session exists, logs in with the provided credentials.
+  /// Returns true if authentication succeeds, false otherwise.
+  Future<bool> ensureAuthenticatedWith({
+    required String invitationCode,
+    required String batchId,
+  }) async {
+    final code = invitationCode.trim().toUpperCase();
+    final batch = batchId.trim();
+
+    // If credentials are empty, can't authenticate
+    if (code.isEmpty || batch.isEmpty) {
+      print('⚠️ ensureAuthenticatedWith: empty credentials provided');
+      return false;
+    }
+
+    // If already authenticated with the same credentials, no action needed
+    if (isAuthenticated && _credentialsMatch(code, batch)) {
+      print('✅ Already authenticated with provided credentials');
+      return true;
+    }
+
+    // If authenticated with different credentials, clear session first
+    if (isAuthenticated && !_credentialsMatch(code, batch)) {
+      print('🔄 Different credentials detected, clearing current session...');
+      await clearSession();
+    }
+
+    // Authenticate with the provided credentials
+    print('🔐 Authenticating with new credentials...');
+    final success = await authenticate(invitationCode: code, batchId: batch);
+
+    if (success) {
+      // Load responses after successful authentication
+      await loadResponses();
+    }
+
+    return success;
+  }
+
   @override
   void onClose() {
     // Clean up resources
@@ -564,8 +623,8 @@ class GuestSessionController extends GetxController {
       final url = await _storageServices.loadImageURL(raw);
       final cleaned = (url ?? '').trim();
       coverImageDownloadUrl.value = cleaned.isEmpty ? null : cleaned;
-      event.value =
-          eventData.copyWith(coverImageDownloadUrl: coverImageDownloadUrl.value);
+      event.value = eventData.copyWith(
+          coverImageDownloadUrl: coverImageDownloadUrl.value);
     } catch (e) {
       debugPrint('❌ Failed to resolve cover image: $e');
       coverImageDownloadUrl.value = null;

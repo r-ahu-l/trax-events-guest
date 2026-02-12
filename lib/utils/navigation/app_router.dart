@@ -39,6 +39,43 @@ GoRouter buildRouter() {
     debugLogDiagnostics: true,
     initialLocation: AppRoute.guestLogin.path,
     routes: <RouteBase>[
+      // ─────────────────────────────────────────────
+      // ✅ ROOT ROUTE - handles direct link with credentials
+      // Accepts: /?invitationCode=ABC&batchId=xyz
+      // ─────────────────────────────────────────────
+      GoRoute(
+        path: '/',
+        redirect: (context, state) async {
+          final invitationCode =
+              (state.uri.queryParameters['invitationCode'] ?? '').trim();
+          final batchId = (state.uri.queryParameters['batchId'] ?? '').trim();
+
+          // If credentials are provided in URL, handle auto-login
+          if (invitationCode.isNotEmpty && batchId.isNotEmpty) {
+            final guestSession = Get.find<GuestSessionController>();
+
+            // Ensure authenticated with the provided credentials
+            final success = await guestSession.ensureAuthenticatedWith(
+              invitationCode: invitationCode,
+              batchId: batchId,
+            );
+
+            if (success) {
+              print(
+                  '✅ Auto-login successful, redirecting to responses preview');
+              return AppRoute.guestResponsesPreview.path;
+            } else {
+              print('❌ Auto-login failed, redirecting to login page');
+              return AppRoute.guestLogin.path;
+            }
+          }
+
+          // No credentials in URL, redirect to login page
+          return AppRoute.guestLogin.path;
+        },
+        builder: (context, state) => const GuestLoginPage(),
+      ),
+
       // Thank You page (standalone route)
       GoRoute(
         path: AppRoute.thankYou.path,
@@ -55,11 +92,31 @@ GoRouter buildRouter() {
       // All guest routes that require authentication go here
       ShellRoute(
         navigatorKey: guestAuthNavigatorKey,
-        redirect: (context, state) {
+        redirect: (context, state) async {
           final guestSession = Get.find<GuestSessionController>();
 
-          // If on login page and already authenticated, redirect to responses preview
+          // If on login page, check for URL credentials first
           if (state.matchedLocation == AppRoute.guestLogin.path) {
+            final invitationCode =
+                (state.uri.queryParameters['invitationCode'] ?? '').trim();
+            final batchId = (state.uri.queryParameters['batchId'] ?? '').trim();
+
+            // If credentials in URL, handle auto-login
+            if (invitationCode.isNotEmpty && batchId.isNotEmpty) {
+              final success = await guestSession.ensureAuthenticatedWith(
+                invitationCode: invitationCode,
+                batchId: batchId,
+              );
+
+              if (success) {
+                print('✅ Auto-login via URL params successful');
+                return AppRoute.guestResponsesPreview.path;
+              }
+              // Failed login, stay on login page
+              return null;
+            }
+
+            // No URL credentials - check if already authenticated
             if (guestSession.isAuthenticated) {
               print(
                   '✅ Guest already authenticated, redirecting to responses preview');
