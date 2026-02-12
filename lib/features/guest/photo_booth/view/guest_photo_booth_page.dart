@@ -73,7 +73,8 @@ class GuestPhotoBoothPage extends StatelessWidget {
                     if (hasPhotos)
                       PhotoBoothGalleryCard(
                         photos: photos,
-                        onImageTap: (url) => _openImageViewer(context, url),
+                        onImageTap: (url, index) =>
+                            _openImageViewer(context, photos, index),
                       )
                     else
                       const PhotoBoothEmptyState(),
@@ -159,11 +160,15 @@ class GuestPhotoBoothPage extends StatelessWidget {
     );
   }
 
-  void _openImageViewer(BuildContext context, String url) {
+  void _openImageViewer(
+      BuildContext context, List<String> photos, int initialIndex) {
     showDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(0.9),
-      builder: (_) => ImageViewerModal(imageUrl: url),
+      builder: (_) => ImageViewerModal(
+        images: photos,
+        initialIndex: initialIndex,
+      ),
     );
   }
 }

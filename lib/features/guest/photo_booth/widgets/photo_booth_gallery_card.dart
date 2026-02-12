@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:trax_guest_portal/features/guest/photo_booth/widgets/photo_booth_slider.dart';
+import 'package:trax_guest_portal/features/guest/photo_booth/widgets/photo_booth_photos.dart';
 import 'package:trax_guest_portal/helper/screen_size.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
 
 /// Main gallery card widget displaying the photo slider
 class PhotoBoothGalleryCard extends StatelessWidget {
   final List<String> photos;
-  final void Function(String url) onImageTap;
+  final void Function(String url, int index) onImageTap;
 
   const PhotoBoothGalleryCard({
     super.key,
@@ -46,68 +46,68 @@ class PhotoBoothGalleryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Card header
-            Container(
-              padding: EdgeInsets.all(isDesktop ? 24 : 20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.surfaceCard.withOpacity(0.6),
-                    Colors.white,
-                  ],
-                ),
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppColors.borderSubtle.withOpacity(0.6),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  // Gallery icon
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryAccent.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.primaryAccent.withOpacity(0.15),
-                        width: 1,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.collections_outlined,
-                      color: AppColors.primaryAccent,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
+            // Container(
+            //   padding: EdgeInsets.all(isDesktop ? 24 : 20),
+            //   decoration: BoxDecoration(
+            //     gradient: LinearGradient(
+            //       begin: Alignment.topLeft,
+            //       end: Alignment.bottomRight,
+            //       colors: [
+            //         AppColors.surfaceCard.withOpacity(0.6),
+            //         Colors.white,
+            //       ],
+            //     ),
+            //     border: Border(
+            //       bottom: BorderSide(
+            //         color: AppColors.borderSubtle.withOpacity(0.6),
+            //         width: 1,
+            //       ),
+            //     ),
+            //   ),
+              // child: Row(
+              //   children: [
+              //     // Gallery icon
+              //     Container(
+              //       padding: const EdgeInsets.all(10),
+              //       decoration: BoxDecoration(
+              //         color: AppColors.primaryAccent.withOpacity(0.08),
+              //         borderRadius: BorderRadius.circular(12),
+              //         border: Border.all(
+              //           color: AppColors.primaryAccent.withOpacity(0.15),
+              //           width: 1,
+              //         ),
+              //       ),
+              //       child: Icon(
+              //         Icons.collections_outlined,
+              //         color: AppColors.primaryAccent,
+              //         size: 20,
+              //       ),
+              //     ),
+              //     const SizedBox(width: 14),
                   // Title
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Event Gallery',
-                          style: TextStyle(
-                            fontSize: isDesktop ? 18 : 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${photos.length} ${photos.length == 1 ? 'photo' : 'photos'} available',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  // Expanded(
+                  //   child: Column(
+                  //     crossAxisAlignment: CrossAxisAlignment.start,
+                  //     children: [
+                  //       Text(
+                  //         'Event Gallery',
+                  //         style: TextStyle(
+                  //           fontSize: isDesktop ? 18 : 16,
+                  //           fontWeight: FontWeight.w600,
+                  //           color: AppColors.primary,
+                  //         ),
+                  //       ),
+                  //       const SizedBox(height: 2),
+                  //       Text(
+                  //         '${photos.length} ${photos.length == 1 ? 'photo' : 'photos'} available',
+                  //         style: TextStyle(
+                  //           fontSize: 13,
+                  //           color: AppColors.textMuted,
+                  //         ),
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
                   // // View mode indicator (desktop only)
                   // if (!isTablet && !isDesktop)
                   //   Container(
@@ -143,14 +143,14 @@ class PhotoBoothGalleryCard extends StatelessWidget {
                   //       ],
                   //     ),
                   //   ),
-                ],
-              ),
-            ),
+              //   ],
+              // ),
+            // ),
 
             // Photo slider
             Padding(
               padding: EdgeInsets.all(isDesktop ? 24 : 16),
-              child: PhotoBoothSlider(
+              child: PhotoBoothPhotos(
                 photos: photos,
                 borderRadius: 16,
                 onImageTap: onImageTap,
