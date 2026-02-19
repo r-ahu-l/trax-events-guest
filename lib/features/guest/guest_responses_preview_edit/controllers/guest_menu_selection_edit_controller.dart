@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 
 /// Controller for editing menu selection responses
 class GuestMenuSelectionEditController extends GetxController {
@@ -58,7 +58,8 @@ class GuestMenuSelectionEditController extends GetxController {
         _editingGuestId != null && _editingGuestId != guestId;
 
     // Prevent re-initialization on widget rebuilds for the SAME guest
-    if (_isInitialized && !isDifferentGuest) {
+    // BUT reload if menu items are empty (might have been cleared)
+    if (_isInitialized && !isDifferentGuest && menuItems.isNotEmpty) {
       print('⚠️ Controller already initialized for same guest, skipping...');
       return;
     }
@@ -150,30 +151,55 @@ class GuestMenuSelectionEditController extends GetxController {
     return filteredMenuItemsByCategory.keys.toList()..sort();
   }
 
-  /// Load menu items from Firestore
+  /// Load menu items from Cloud Function
   Future<void> _loadMenuItems() async {
     try {
       isLoading.value = true;
 
-      final event = _guestSession.event.value;
-      if (event == null || event.selectedMenuItemIds == null) {
-        print('⚠️ No menu items configured for this event');
+      final invitationId = _guestSession.currentInvitationId;
+      final token = _guestSession.currentToken;
+
+      if (invitationId == null || token == null) {
+        print('⚠️ Missing invitation credentials');
         return;
       }
 
-      print(
-          '📋 Loading ${event.selectedMenuItemIds!.length} menu items for event');
+      print('📋 Loading menu items via cloud function...');
 
-      // Fetch menu items
-      final menuItemsSnapshot = await FirebaseFirestore.instance
-          .collection('menu_items')
-          .where(FieldPath.documentId, whereIn: event.selectedMenuItemIds)
-          .where('isDisabled', isEqualTo: false)
-          .get();
+      // Use cloud function to fetch menu items (handles groups + ungrouped)
+      final cloudFunctions = Get.find<CloudFunctionsService>();
+      final result = await cloudFunctions.getSelectedMenuItemsForInvitation(
+        invitationId: invitationId,
+        token: token,
+      );
 
-      menuItems.value = menuItemsSnapshot.docs
-          .map((doc) => MenuItem.fromFirestore(doc.data(), doc.id))
-          .toList();
+      // Parse ungrouped items
+      final rawItems = (result['items'] as List?) ?? [];
+      final ungroupedItems = rawItems.whereType<Map>().map((x) {
+        final data = Map<String, dynamic>.from(x);
+        return _menuItemFromCloudFunction(data);
+      }).toList();
+
+      // Parse grouped items (extract items from groups)
+      final rawGroups = (result['groups'] as List?) ?? [];
+      final groupedItems = <MenuItem>[];
+      for (final group in rawGroups.whereType<Map>()) {
+        final groupItems = (group['items'] as List?) ?? [];
+        for (final item in groupItems.whereType<Map>()) {
+          final data = Map<String, dynamic>.from(item);
+          groupedItems.add(_menuItemFromCloudFunction(data));
+        }
+      }
+
+      // Combine all items (deduped by menuItemId)
+      final allItemsMap = <String, MenuItem>{};
+      for (final item in [...ungroupedItems, ...groupedItems]) {
+        final itemId = item.menuItemId ?? '';
+        if (itemId.isNotEmpty) {
+          allItemsMap[itemId] = item;
+        }
+      }
+      menuItems.value = allItemsMap.values.toList();
 
       print('✅ Loaded ${menuItems.length} menu items');
 
@@ -189,6 +215,43 @@ class GuestMenuSelectionEditController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// Convert cloud function data to MenuItem
+  MenuItem _menuItemFromCloudFunction(Map<String, dynamic> data) {
+    final ftRaw = (data['foodType'] ?? '').toString().trim().toLowerCase();
+    final norm =
+        ftRaw.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
+
+    FoodType? parsedFoodType;
+    if (norm == 'vegan' || norm == 'plantbased') {
+      parsedFoodType = FoodType.vegan;
+    } else if (norm == 'veg' || norm == 'vegetarian') {
+      parsedFoodType = FoodType.veg;
+    } else if (norm == 'nonveg' ||
+        norm == 'nonvegetarian' ||
+        norm.startsWith('non')) {
+      parsedFoodType = FoodType.nonVeg;
+    }
+
+    // Cloud function uses 'id' while Firestore uses 'menuItemId'
+    final id = (data['id'] ?? data['menuItemId'] ?? '').toString();
+    final category =
+        (data['categoryLabel'] ?? data['category'] ?? 'Other').toString();
+
+    return MenuItem(
+      menuItemId: id,
+      menuId: data['menuId'] as String?,
+      organisationId: data['organisationId'] as String?,
+      name: data['name'] as String? ?? '',
+      category: category,
+      description: data['description'] as String?,
+      imagePath: data['imagePath'] as String?,
+      imageUrl: data['imageUrl'] as String?,
+      price: data['price'] != null ? (data['price'] as num).toDouble() : null,
+      isDisabled: data['isDisabled'] as bool? ?? false,
+      foodType: parsedFoodType,
+    );
   }
 
   /// Toggle menu item selection

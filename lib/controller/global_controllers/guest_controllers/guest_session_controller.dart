@@ -73,6 +73,9 @@ class GuestSessionController extends GetxController {
   /// Get the current invitation ID
   String? get currentInvitationId => _currentInvitationId.value;
 
+  /// Get the current token
+  String? get currentToken => _currentToken.value;
+
   /// Initialize controller and restore session if exists
   /// This is called via Get.putAsync() in main.dart before router is created
   Future<GuestSessionController> init() async {
