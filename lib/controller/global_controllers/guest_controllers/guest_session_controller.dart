@@ -19,6 +19,11 @@ class GuestSessionController extends GetxController {
   final Rxn<GuestModel> guest = Rxn<GuestModel>();
   final isLoading = false.obs;
 
+  /// True while the initial session restore (or URL-based auto-login) is
+  /// still in progress. The router shell shows a loading indicator until
+  /// this flips to `false`.
+  final isInitializing = true.obs;
+
   // 🆕 Invitation configuration
   final Rxn<bool> isInvitingCompanionsByEmail = Rxn<bool>();
 
@@ -171,6 +176,8 @@ class GuestSessionController extends GetxController {
   /// Called automatically during app initialization
   Future<void> _restoreSession() async {
     try {
+      isInitializing.value = true;
+
       final prefs = await SharedPreferences.getInstance();
 
       final invitationCode = prefs.getString(_keyInvitationCode);
@@ -205,6 +212,8 @@ class GuestSessionController extends GetxController {
     } catch (e) {
       print('❌ Error restoring session: $e');
       await clearSession();
+    } finally {
+      isInitializing.value = false;
     }
   }
 
@@ -575,22 +584,50 @@ class GuestSessionController extends GetxController {
       return true;
     }
 
-    // If authenticated with different credentials, clear session first
-    if (isAuthenticated && !_credentialsMatch(code, batch)) {
-      print('🔄 Different credentials detected, clearing current session...');
-      await clearSession();
+    try {
+      isInitializing.value = true;
+
+      // If authenticated with different credentials, clear session first
+      if (isAuthenticated && !_credentialsMatch(code, batch)) {
+        print('🔄 Different credentials detected, clearing current session...');
+        await clearSession();
+      }
+
+      // Authenticate with the provided credentials
+      print('🔐 Authenticating with new credentials...');
+      final success = await authenticate(invitationCode: code, batchId: batch);
+
+      if (success) {
+        // Load responses after successful authentication
+        await loadResponses();
+      }
+
+      return success;
+    } finally {
+      isInitializing.value = false;
     }
+  }
 
-    // Authenticate with the provided credentials
-    print('🔐 Authenticating with new credentials...');
-    final success = await authenticate(invitationCode: code, batchId: batch);
+  /// Fire-and-forget auto-login from URL credentials.
+  /// Called synchronously from the router; sets [isInitializing] = true
+  /// so the shell shows a loading indicator until auth completes,
+  /// then calls [onDone] with the result.
+  void triggerAutoLogin({
+    required String invitationCode,
+    required String batchId,
+    required void Function(bool success) onDone,
+  }) {
+    if (isInitializing.value) return; // already in progress
+    isInitializing.value = true;
 
-    if (success) {
-      // Load responses after successful authentication
-      await loadResponses();
-    }
-
-    return success;
+    ensureAuthenticatedWith(
+      invitationCode: invitationCode,
+      batchId: batchId,
+    ).then((success) {
+      onDone(success);
+    }).catchError((_) {
+      onDone(false);
+    });
   }
 
   @override

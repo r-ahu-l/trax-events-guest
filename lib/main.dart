@@ -51,7 +51,11 @@ Future<void> main() async {
   // Guest controllers
   Get.put(SnackbarMessageController(), permanent: true);
 
-  await Get.putAsync(() => GuestSessionController().init(), permanent: true);
+  // Register controller immediately (synchronous) so router can find it.
+  // Session restore runs in the background — the router shell shows a
+  // loading indicator via isInitializing until it completes.
+  final guestSession = Get.put(GuestSessionController(), permanent: true);
+  guestSession.init(); // fire-and-forget — do NOT await
 
   await Constants.initAppInfo();
 

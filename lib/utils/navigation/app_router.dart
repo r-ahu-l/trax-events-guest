@@ -35,7 +35,8 @@ const double kNavCollapseWidth = 900;
 
 /// Builds the guest-only router
 GoRouter buildRouter() {
-  return GoRouter(
+  late final GoRouter router;
+  router = GoRouter(
     debugLogDiagnostics: true,
     initialLocation: AppRoute.guestLogin.path,
     routes: <RouteBase>[
@@ -45,29 +46,35 @@ GoRouter buildRouter() {
       // ─────────────────────────────────────────────
       GoRoute(
         path: '/',
-        redirect: (context, state) async {
+        redirect: (context, state) {
           final invitationCode =
               (state.uri.queryParameters['invitationCode'] ?? '').trim();
           final batchId = (state.uri.queryParameters['batchId'] ?? '').trim();
 
-          // If credentials are provided in URL, handle auto-login
           if (invitationCode.isNotEmpty && batchId.isNotEmpty) {
             final guestSession = Get.find<GuestSessionController>();
 
-            // Ensure authenticated with the provided credentials
-            final success = await guestSession.ensureAuthenticatedWith(
+            // Already authenticated with these credentials — go straight in
+            if (guestSession.isAuthenticated) {
+              return AppRoute.guestResponsesPreview.path;
+            }
+
+            // Fire-and-forget: start auth, redirect to preview shell
+            // which will show a loading indicator via isInitializing
+            guestSession.triggerAutoLogin(
               invitationCode: invitationCode,
               batchId: batchId,
+              onDone: (success) {
+                if (success) {
+                  router.go(AppRoute.guestResponsesPreview.path);
+                } else {
+                  router.go(AppRoute.guestLogin.path);
+                }
+              },
             );
 
-            if (success) {
-              print(
-                  '✅ Auto-login successful, redirecting to responses preview');
-              return AppRoute.guestResponsesPreview.path;
-            } else {
-              print('❌ Auto-login failed, redirecting to login page');
-              return AppRoute.guestLogin.path;
-            }
+            // Immediately navigate into the shell — Obx will show spinner
+            return AppRoute.guestResponsesPreview.path;
           }
 
           // No credentials in URL, redirect to login page
@@ -92,62 +99,85 @@ GoRouter buildRouter() {
       // All guest routes that require authentication go here
       ShellRoute(
         navigatorKey: guestAuthNavigatorKey,
-        redirect: (context, state) async {
+        redirect: (context, state) {
           final guestSession = Get.find<GuestSessionController>();
 
-          // If on login page, check for URL credentials first
+          // While initializing (session restore / auto-login in progress)
+          // let the user through — the shell builder will show a spinner.
+          if (guestSession.isInitializing.value) {
+            return null;
+          }
+
+          // ── Login page logic ──
           if (state.matchedLocation == AppRoute.guestLogin.path) {
             final invitationCode =
                 (state.uri.queryParameters['invitationCode'] ?? '').trim();
             final batchId = (state.uri.queryParameters['batchId'] ?? '').trim();
 
-            // If credentials in URL, handle auto-login
+            // URL credentials → kick off auto-login (fire-and-forget)
             if (invitationCode.isNotEmpty && batchId.isNotEmpty) {
-              final success = await guestSession.ensureAuthenticatedWith(
+              guestSession.triggerAutoLogin(
                 invitationCode: invitationCode,
                 batchId: batchId,
+                onDone: (success) {
+                  if (success) {
+                    router.go(AppRoute.guestResponsesPreview.path);
+                  }
+                  // On failure the user stays on login
+                },
               );
-
-              if (success) {
-                print('✅ Auto-login via URL params successful');
-                return AppRoute.guestResponsesPreview.path;
-              }
-              // Failed login, stay on login page
+              // Return null — shell builder shows spinner via isInitializing
               return null;
             }
 
-            // No URL credentials - check if already authenticated
+            // Already authenticated → go to preview
             if (guestSession.isAuthenticated) {
-              print(
-                  '✅ Guest already authenticated, redirecting to responses preview');
               return AppRoute.guestResponsesPreview.path;
             }
+
             // Not authenticated, allow access to login page
             return null;
           }
 
-          // For all other guest routes, check if authenticated
+          // ── Protected routes ──
           if (!guestSession.isAuthenticated) {
-            print('🔒 Guest not authenticated, redirecting to login');
             return AppRoute.guestLogin.path;
           }
 
-          print('✅ Guest authenticated, allowing access');
-          return null; // Allow access to protected route
+          return null; // Allow access
         },
         builder: (context, state, child) {
-          // If on login page, don't show navigation rail
+          // Login page never needs the nav rail
           if (state.matchedLocation == AppRoute.guestLogin.path) {
-            print('ONLY CHILD RETURNED');
-            return child;
+            final guestSession = Get.find<GuestSessionController>();
+
+            // If auto-login is in progress, show loading instead of login
+            return Obx(() {
+              if (guestSession.isInitializing.value) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              return child;
+            });
           }
 
-          // For authenticated routes, show navigation rail and content wrapper
-          return GuestNavigationRailWrapper(
-            child: ContentWrapper(
-              child: child,
-            ),
-          );
+          final guestSession = Get.find<GuestSessionController>();
+
+          // Show loading indicator while session is initializing
+          return Obx(() {
+            if (guestSession.isInitializing.value) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            return GuestNavigationRailWrapper(
+              child: ContentWrapper(
+                child: child,
+              ),
+            );
+          });
         },
         routes: [
           // Public guest login route
@@ -372,4 +402,6 @@ GoRouter buildRouter() {
     ],
     errorBuilder: (context, state) => CustomErrorPage(),
   );
+
+  return router;
 }
