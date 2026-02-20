@@ -54,13 +54,8 @@ GoRouter buildRouter() {
           if (invitationCode.isNotEmpty && batchId.isNotEmpty) {
             final guestSession = Get.find<GuestSessionController>();
 
-            // Already authenticated with these credentials — go straight in
-            if (guestSession.isAuthenticated) {
-              return AppRoute.guestResponsesPreview.path;
-            }
-
-            // Fire-and-forget: start auth, redirect to preview shell
-            // which will show a loading indicator via isInitializing
+            // Always fire triggerAutoLogin — it will wait for init to
+            // finish, compare credentials, and re-auth if needed.
             guestSession.triggerAutoLogin(
               invitationCode: invitationCode,
               batchId: batchId,

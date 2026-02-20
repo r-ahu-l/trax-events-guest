@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -612,22 +614,69 @@ class GuestSessionController extends GetxController {
   /// Called synchronously from the router; sets [isInitializing] = true
   /// so the shell shows a loading indicator until auth completes,
   /// then calls [onDone] with the result.
+  ///
+  /// If a session restore is already in progress, it waits for it to
+  /// finish, then re-authenticates with the URL credentials if needed.
   void triggerAutoLogin({
     required String invitationCode,
     required String batchId,
     required void Function(bool success) onDone,
   }) {
-    if (isInitializing.value) return; // already in progress
-    isInitializing.value = true;
-
-    ensureAuthenticatedWith(
+    _doAutoLogin(
       invitationCode: invitationCode,
       batchId: batchId,
-    ).then((success) {
+      onDone: onDone,
+    );
+  }
+
+  Future<void> _doAutoLogin({
+    required String invitationCode,
+    required String batchId,
+    required void Function(bool success) onDone,
+  }) async {
+    try {
+      // If session restore is already running, wait for it to finish first
+      if (isInitializing.value) {
+        await _waitForInitialization();
+      }
+
+      // Now check if the restored session already matches
+      final code = invitationCode.trim().toUpperCase();
+      final batch = batchId.trim();
+      if (isAuthenticated && _credentialsMatch(code, batch)) {
+        onDone(true);
+        return;
+      }
+
+      // Different or no session — re-authenticate with URL credentials
+      isInitializing.value = true;
+      final success = await ensureAuthenticatedWith(
+        invitationCode: invitationCode,
+        batchId: batchId,
+      );
       onDone(success);
-    }).catchError((_) {
+    } catch (_) {
       onDone(false);
+    }
+  }
+
+  /// Waits until [isInitializing] becomes false.
+  Future<void> _waitForInitialization() async {
+    if (!isInitializing.value) return;
+    final completer = Completer<void>();
+    late Worker worker;
+    worker = ever(isInitializing, (val) {
+      if (!val) {
+        worker.dispose();
+        if (!completer.isCompleted) completer.complete();
+      }
     });
+    // In case it already flipped
+    if (!isInitializing.value) {
+      worker.dispose();
+      if (!completer.isCompleted) completer.complete();
+    }
+    return completer.future;
   }
 
   @override
