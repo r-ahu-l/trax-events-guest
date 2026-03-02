@@ -105,16 +105,16 @@ class GuestFeedController extends GetxController {
         return;
       }
 
-      // Get the document snapshot for cursor
-      final lastDoc = await _feedServices.getMessageDocument(
-        eventId: eventId,
-        messageId: lastMessage.messageId!,
-      );
+      final cursor = lastMessage.createdAt;
+      if (cursor == null) {
+        isLoadingMore.value = false;
+        return;
+      }
 
       // Load older messages
       final olderMessages = await _feedServices.loadOlderMessages(
         eventId: eventId,
-        lastDocument: lastDoc,
+        cursor: cursor,
       );
 
       // Add to existing list

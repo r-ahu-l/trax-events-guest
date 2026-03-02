@@ -1,231 +1,214 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+
+import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/invitation_status.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 
-/// Service for handling guest invitation responses and RSVP
-/// Manages: invitations, demographicQuestionsResponses, menuSelectedItemsResponses
 class InvitationResponseServices {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
 
-  /// Reference to invitations collection
-  late final CollectionReference<Map<String, dynamic>> invitationsRef;
-
-  /// Reference to demographic responses collection
-  late final CollectionReference<Map<String, dynamic>> demographicResponsesRef;
-
-  /// Reference to menu selection responses collection
-  late final CollectionReference<Map<String, dynamic>> menuResponsesRef;
-
-  InvitationResponseServices() {
-    invitationsRef = _db.collection('invitations');
-    demographicResponsesRef = _db.collection('demographicQuestionsResponses');
-    menuResponsesRef = _db.collection('menuSelectedItemsResponses');
-  }
-
-  // ============================================================================
-  // RSVP Methods
-  // ============================================================================
-
-  /// Submit RSVP response (attending or not attending)
   Future<void> submitRsvp({
     required String invitationId,
     required bool isAttending,
     String? declineReason,
   }) async {
-    final updateData = <String, dynamic>{
-      'hasResponded': true, // ✅ IMPORTANT if your UI/model checks it
-      'isAttending': isAttending,
-      'rsvpSubmittedAt': FieldValue.serverTimestamp(),
-    };
-
-    if (!isAttending && (declineReason?.trim().isNotEmpty ?? false)) {
-      updateData['declineReason'] = declineReason!.trim();
-    } else {
-      updateData['declineReason'] = FieldValue.delete();
-    }
-
-    await invitationsRef.doc(invitationId).update(updateData);
+    await _cloud.callBackendAction(
+      'submitRsvp',
+      payload: <String, dynamic>{
+        'invitationId': invitationId,
+        'isAttending': isAttending,
+        if (declineReason != null && declineReason.trim().isNotEmpty)
+          'declineReason': declineReason.trim(),
+      },
+    );
   }
 
-  /// Submit companion count selection
   Future<void> submitCompanions({
     required String invitationId,
     required int companionsCount,
     bool? isInvitingCompanionsByEmail,
   }) async {
-    final updateData = <String, dynamic>{
-      'companionsCount': companionsCount, // ✅ FIXED
-      'companionsSubmittedAt': FieldValue.serverTimestamp(),
-    };
-
-    if (companionsCount > 0) {
-      // UI already enforces not-null when count > 0
-      updateData['isInvitingCompanionsByEmail'] =
-          isInvitingCompanionsByEmail ?? false;
-    } else {
-      // If user selected 0 companions, clear the flag so it doesn't stay stale
-      updateData['isInvitingCompanionsByEmail'] = FieldValue.delete();
-    }
-
-    await invitationsRef.doc(invitationId).update(updateData);
+    await _cloud.callBackendAction(
+      'submitCompanions',
+      payload: <String, dynamic>{
+        'invitationId': invitationId,
+        'companionsCount': companionsCount,
+        'isInvitingCompanionsByEmail': isInvitingCompanionsByEmail,
+      },
+    );
   }
 
-  /// Get invitation by ID
-  Future<DocumentSnapshot<Map<String, dynamic>>> getInvitation(
-    String invitationId,
-  ) async {
-    return await invitationsRef.doc(invitationId).get();
+  Future<Map<String, dynamic>?> getInvitation(String invitationId) async {
+    final res = await _cloud.callBackendAction(
+      'getInvitationById',
+      payload: <String, dynamic>{'invitationId': invitationId},
+    );
+
+    final raw = res['invitation'];
+    if (raw is! Map) return null;
+    return _normalizeDateFields(Map<String, dynamic>.from(raw));
   }
 
-  /// Get invitation by email and event
-  Future<QuerySnapshot<Map<String, dynamic>>> getInvitationByEmailAndEvent({
+  Future<Map<String, dynamic>?> getInvitationByEmailAndEvent({
     required String email,
     required String eventId,
   }) async {
-    return await invitationsRef
-        .where('guestEmailLower', isEqualTo: email.trim().toLowerCase())
-        .where('eventId', isEqualTo: eventId)
-        .limit(1)
-        .get();
+    final res = await _cloud.callBackendAction(
+      'getInvitationByEmailAndEvent',
+      payload: <String, dynamic>{
+        'email': email,
+        'eventId': eventId,
+      },
+    );
+
+    final raw = res['invitation'];
+    if (raw is! Map) return null;
+    return _normalizeDateFields(Map<String, dynamic>.from(raw));
   }
 
-  /// Check if invitation token is valid
   Future<bool> validateInvitationToken({
     required String invitationId,
     required String token,
   }) async {
-    try {
-      final doc = await invitationsRef.doc(invitationId).get();
-      if (!doc.exists) return false;
+    final res = await _cloud.callBackendAction(
+      'validateInvitationToken',
+      payload: <String, dynamic>{
+        'invitationId': invitationId,
+        'token': token,
+      },
+    );
 
-      final data = doc.data();
-      return data?['token'] == token;
-    } catch (e) {
-      return false;
-    }
+    return res['isValid'] == true;
   }
 
-  /// Check if user has already responded to RSVP
-  /// Returns invitation data with RSVP status
   Future<InvitationStatus?> checkRsvpStatus({
     required String invitationId,
   }) async {
-    try {
-      final doc = await invitationsRef.doc(invitationId).get();
-      if (!doc.exists || doc.data() == null) return null;
+    final res = await _cloud.callBackendAction(
+      'checkRsvpStatus',
+      payload: <String, dynamic>{'invitationId': invitationId},
+    );
 
-      return InvitationStatus.fromSnapshot(doc);
-    } catch (e) {
-      print('❌ Error checking RSVP status: $e');
-      return null;
-    }
+    final raw = res['invitation'];
+    if (raw is! Map) return null;
+
+    final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+    return InvitationStatus.fromFirestore(invitationId, data);
   }
 
-  // ============================================================================
-  // Demographic Response Methods
-  // ============================================================================
-
-  /// Submit demographic questions response
   Future<void> submitDemographicResponse({
     required String invitationId,
     required String eventId,
     required List<Map<String, dynamic>> answers,
   }) async {
-    final responseId = invitationId; // Use invitationId as responseId
-
-    await demographicResponsesRef.doc(responseId).set({
-      'invitationId': invitationId,
-      'eventId': eventId,
-      'answers': answers,
-      'submittedAt': FieldValue.serverTimestamp(),
-    });
-
-    // Update invitation to mark demographics as completed
-    await invitationsRef.doc(invitationId).update({
-      'used': true,
-      'demographicsSubmittedAt': FieldValue.serverTimestamp(),
-    });
+    await _cloud.callBackendAction(
+      'submitDemographicResponse',
+      payload: <String, dynamic>{
+        'invitationId': invitationId,
+        'eventId': eventId,
+        'answers': answers,
+      },
+    );
   }
 
-  /// Get demographic response for an invitation
-  Future<DocumentSnapshot<Map<String, dynamic>>> getDemographicResponse(
+  Future<Map<String, dynamic>?> getDemographicResponse(
     String invitationId,
   ) async {
-    return await demographicResponsesRef.doc(invitationId).get();
+    final res = await _cloud.callBackendAction(
+      'getDemographicResponseByDocId',
+      payload: <String, dynamic>{'responseId': invitationId},
+    );
+
+    final raw = res['response'];
+    if (raw is! Map) return null;
+    return _normalizeDateFields(Map<String, dynamic>.from(raw));
   }
 
-  // ============================================================================
-  // Menu Response Methods
-  // ============================================================================
-
-  /// Submit menu selection response
   Future<void> submitMenuResponse({
     required String invitationId,
     required String eventId,
     required List<String> selectedMenuItemIds,
   }) async {
-    final responseId = invitationId; // Use invitationId as responseId
-
-    await menuResponsesRef.doc(responseId).set({
-      'invitationId': invitationId,
-      'eventId': eventId,
-      'selectedMenuItemIds': selectedMenuItemIds,
-      'submittedAt': FieldValue.serverTimestamp(),
-    });
-
-    // Update invitation to mark menu as completed
-    await invitationsRef.doc(invitationId).update({
-      'menuSelectionSubmitted': true,
-      'menuSubmittedAt': FieldValue.serverTimestamp(),
-    });
+    await _cloud.callBackendAction(
+      'submitMenuResponse',
+      payload: <String, dynamic>{
+        'invitationId': invitationId,
+        'eventId': eventId,
+        'selectedMenuItemIds': selectedMenuItemIds,
+      },
+    );
   }
 
-  /// Get menu response for an invitation
-  Future<DocumentSnapshot<Map<String, dynamic>>> getMenuResponse(
-    String invitationId,
-  ) async {
-    return await menuResponsesRef.doc(invitationId).get();
+  Future<Map<String, dynamic>?> getMenuResponse(String invitationId) async {
+    final res = await _cloud.callBackendAction(
+      'getMenuResponseByDocId',
+      payload: <String, dynamic>{'responseId': invitationId},
+    );
+
+    final raw = res['response'];
+    if (raw is! Map) return null;
+    return _normalizeDateFields(Map<String, dynamic>.from(raw));
   }
 
-  // ============================================================================
-  // Query Methods for Analytics
-  // ============================================================================
+  Future<List<Map<String, dynamic>>> getInvitationsForEvent(String eventId) async {
+    final res = await _cloud.callBackendAction(
+      'getInvitationsForEvent',
+      payload: <String, dynamic>{'eventId': eventId},
+    );
 
-  /// Get all invitations for an event
-  Future<QuerySnapshot<Map<String, dynamic>>> getInvitationsForEvent(
+    final raw = res['invitations'];
+    if (raw is! List) return <Map<String, dynamic>>[];
+
+    return raw
+        .whereType<Map>()
+        .map((e) => _normalizeDateFields(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getDemographicResponsesForEvent(
     String eventId,
   ) async {
-    return await invitationsRef.where('eventId', isEqualTo: eventId).get();
+    final res = await _cloud.callBackendAction(
+      'getDemographicResponsesForEvent',
+      payload: <String, dynamic>{'eventId': eventId},
+    );
+
+    final raw = res['responses'];
+    if (raw is! List) return <Map<String, dynamic>>[];
+
+    return raw
+        .whereType<Map>()
+        .map((e) => _normalizeDateFields(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
-  /// Get all demographic responses for an event
-  Future<QuerySnapshot<Map<String, dynamic>>> getDemographicResponsesForEvent(
+  Future<List<Map<String, dynamic>>> getMenuResponsesForEvent(
     String eventId,
   ) async {
-    return await demographicResponsesRef
-        .where('eventId', isEqualTo: eventId)
-        .get();
+    final res = await _cloud.callBackendAction(
+      'getMenuResponsesForEvent',
+      payload: <String, dynamic>{'eventId': eventId},
+    );
+
+    final raw = res['responses'];
+    if (raw is! List) return <Map<String, dynamic>>[];
+
+    return raw
+        .whereType<Map>()
+        .map((e) => _normalizeDateFields(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
-  /// Get all menu responses for an event
-  Future<QuerySnapshot<Map<String, dynamic>>> getMenuResponsesForEvent(
-    String eventId,
-  ) async {
-    return await menuResponsesRef.where('eventId', isEqualTo: eventId).get();
-  }
-
-  /// Get RSVP statistics for an event
   Future<Map<String, int>> getRsvpStats(String eventId) async {
     final invitations = await getInvitationsForEvent(eventId);
 
-    int total = invitations.size;
+    int total = invitations.length;
     int attending = 0;
     int declined = 0;
     int pending = 0;
 
-    for (final doc in invitations.docs) {
-      final data = doc.data();
+    for (final data in invitations) {
       final isAttending = data['isAttending'];
-
       if (isAttending == true) {
         attending++;
       } else if (isAttending == false) {
@@ -235,7 +218,7 @@ class InvitationResponseServices {
       }
     }
 
-    return {
+    return <String, int>{
       'total': total,
       'attending': attending,
       'declined': declined,
@@ -243,21 +226,86 @@ class InvitationResponseServices {
     };
   }
 
-  // ============================================================================
-  // Stream Methods (for real-time updates)
-  // ============================================================================
-
-  /// Stream invitation data
-  Stream<DocumentSnapshot<Map<String, dynamic>>> streamInvitation(
-    String invitationId,
-  ) {
-    return invitationsRef.doc(invitationId).snapshots();
+  Stream<Map<String, dynamic>?> streamInvitation(
+    String invitationId, {
+    Duration interval = const Duration(seconds: 5),
+  }) {
+    return Stream<Map<String, dynamic>?>.periodic(
+      interval,
+      (_) => null,
+    )
+        .asyncMap((_) => getInvitation(invitationId));
   }
 
-  /// Stream invitations for an event
-  Stream<QuerySnapshot<Map<String, dynamic>>> streamInvitationsForEvent(
-    String eventId,
-  ) {
-    return invitationsRef.where('eventId', isEqualTo: eventId).snapshots();
+  Stream<List<Map<String, dynamic>>> streamInvitationsForEvent(
+    String eventId, {
+    Duration interval = const Duration(seconds: 8),
+  }) {
+    return Stream<List<Map<String, dynamic>>>.periodic(
+      interval,
+      (_) => const <Map<String, dynamic>>[],
+    )
+        .asyncMap((_) => getInvitationsForEvent(eventId));
+  }
+
+  Map<String, dynamic> _normalizeDateFields(Map<String, dynamic> input) {
+    final out = <String, dynamic>{};
+    input.forEach((key, value) {
+      if (value is Map) {
+        out[key] = _normalizeDateFields(Map<String, dynamic>.from(value));
+        return;
+      }
+      if (value is List) {
+        out[key] = value
+            .map((e) => e is Map
+                ? _normalizeDateFields(Map<String, dynamic>.from(e))
+                : e)
+            .toList();
+        return;
+      }
+      out[key] = _shouldParseDateKey(key) ? (_toDateTime(value) ?? value) : value;
+    });
+    return out;
+  }
+
+  bool _shouldParseDateKey(String key) {
+    final k = key.trim().toLowerCase();
+    return k.endsWith('at') ||
+        k.contains('date') ||
+        k.contains('time') ||
+        k == 'expiresat' ||
+        k == 'rsvpdeadline' ||
+        k == 'startdatetime' ||
+        k == 'enddatetime';
+  }
+
+  DateTime? _toDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    if (value is num) {
+      return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true)
+          .toLocal();
+    }
+    if (value is String) {
+      final raw = value.trim();
+      if (raw.isEmpty) return null;
+      final asNum = int.tryParse(raw);
+      if (asNum != null) {
+        return DateTime.fromMillisecondsSinceEpoch(asNum, isUtc: true)
+            .toLocal();
+      }
+      return DateTime.tryParse(raw)?.toLocal();
+    }
+    if (value is Map) {
+      final sec = value['seconds'] ?? value['_seconds'];
+      if (sec is num) {
+        final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+        final millis =
+            sec.toInt() * 1000 + ((nanos is num ? nanos.toInt() : 0) ~/ 1000000);
+        return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+            .toLocal();
+      }
+    }
+    return null;
   }
 }

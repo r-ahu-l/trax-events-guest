@@ -1,4 +1,3 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
@@ -338,9 +337,6 @@ class DemographicResponseController extends GetxController {
       );
 
       _navigateToNextStep(context, tokenToUse);
-    } on FirebaseFunctionsException catch (e) {
-      _showSnackbar(context, 'Submit failed: ${e.message ?? e.code}',
-          isError: true);
     } catch (e) {
       _showSnackbar(context, 'Submit failed: $e', isError: true);
     } finally {

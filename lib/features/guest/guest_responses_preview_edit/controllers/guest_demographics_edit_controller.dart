@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/models/demographic_response_model.dart';
 import 'package:trax_guest_portal/models/host_questions.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 
 /// Controller for editing demographic responses
 class GuestDemographicsEditController extends GetxController {
@@ -13,6 +13,7 @@ class GuestDemographicsEditController extends GetxController {
 
   // Session controller
   final _guestSession = Get.find<GuestSessionController>();
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
 
   // 🆕 Guest ID for editing (can be main guest or companion)
   String? _editingGuestId;
@@ -104,16 +105,38 @@ class GuestDemographicsEditController extends GetxController {
 
       print('📋 Loading questions for set: $questionSetId');
 
-      // Fetch questions from Firestore
-      final questionsSnapshot = await FirebaseFirestore.instance
-          .collection('demographicQuestions')
-          .where('questionSetId', isEqualTo: questionSetId)
-          .where('isDisabled', isEqualTo: false)
-          .orderBy('displayOrder')
-          .get();
+      final response = await _cloud.callBackendAction(
+        'getDemographicQuestions',
+        payload: <String, dynamic>{'questionSetId': questionSetId},
+      );
+      final rawQuestions = (response['questions'] as List?) ?? const [];
 
-      demographicQuestions.value = questionsSnapshot.docs
-          .map((doc) => DemographicQuestion.fromDoc(doc))
+      demographicQuestions.value = rawQuestions
+          .whereType<Map>()
+          .map((entry) {
+            final data = Map<String, dynamic>.from(entry);
+            final id = (data['id'] ?? '').toString();
+            final parent = (data['parentQuestionId'] ?? '').toString().trim();
+            final trigger = (data['triggerOptionId'] ?? '').toString().trim();
+
+            return DemographicQuestion(
+              id: id,
+              questionId: (data['questionId'] ?? id).toString(),
+              questionSetId: (data['questionSetId'] ?? '').toString(),
+              questionText: (data['questionText'] ?? '').toString(),
+              questionType: (data['questionType'] ?? 'text').toString(),
+              userId: (data['userId'] ?? '').toString(),
+              displayOrder: (data['displayOrder'] is num)
+                  ? (data['displayOrder'] as num).toInt()
+                  : int.tryParse('${data['displayOrder']}') ?? 0,
+              isRequired: data['isRequired'] == true,
+              isDisabled: data['isDisabled'] == true,
+              createdDate: null,
+              modifiedDate: null,
+              parentQuestionId: parent.isEmpty ? null : parent,
+              triggerOptionId: trigger.isEmpty ? null : trigger,
+            );
+          })
           .toList();
 
       print('✅ Loaded ${demographicQuestions.length} questions');

@@ -1,10 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/controller/global_controllers/snackbar_message_controller.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/models/invitation_status.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 import 'package:trax_guest_portal/services/firestore_services/firestore_services.dart';
 import 'package:trax_guest_portal/services/firestore_services/invitation_response_services.dart';
 import 'package:trax_guest_portal/utils/enums/genders.dart';
@@ -24,9 +23,10 @@ class RsvpResponseController extends GetxController {
   final InvitationResponseServices _invitationService =
       InvitationResponseServices();
   final FirestoreServices _firestoreService = FirestoreServices();
+  final CloudFunctionsService _cloudFunctions =
+      Get.find<CloudFunctionsService>();
   final SnackbarMessageController _snackbarController =
       Get.find<SnackbarMessageController>();
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
 
   final RxBool isLoading = false.obs; // Start with true to load initial state
   final RxBool isSubmitting = false.obs;
@@ -336,23 +336,20 @@ class RsvpResponseController extends GetxController {
     }
 
     try {
-      final callable = _functions.httpsCallable('addCompanionToInvitation');
-
-      final res = await callable.call({
-        'invitationId': invitationId!,
-        'token': token!,
-        'companion': {
+      final data = await _cloudFunctions.addCompanionToInvitation(
+        invitationId: invitationId!,
+        token: token!,
+        companion: {
           'name': name.trim(),
           'email': email.trim(),
           'address': address?.trim(),
           'city': city?.trim(),
           'state': state?.trim(),
           'country': country?.trim(),
-          'gender': gender?.name, // store as string
-        }
-      });
+          'gender': gender?.name,
+        },
+      );
 
-      final data = Map<String, dynamic>.from(res.data as Map);
       final guestId = (data['guestId'] ?? '').toString().trim();
       if (guestId.isEmpty) {
         error.value = 'Failed to add companion. Please try again.';
@@ -363,11 +360,11 @@ class RsvpResponseController extends GetxController {
       await checkExistingResponse();
 
       return guestId;
-    } on FirebaseFunctionsException catch (e) {
-      error.value = e.message ?? 'Failed to add companion. Please try again.';
-      return null;
     } catch (e) {
-      error.value = 'Failed to add companion. Please try again.';
+      final message = e.toString().trim();
+      error.value = message.isNotEmpty
+          ? message
+          : 'Failed to add companion. Please try again.';
       return null;
     }
   }
@@ -538,9 +535,6 @@ class RsvpResponseController extends GetxController {
       isSubmitting.value = true;
       error.value = null;
 
-      // ✅ 1) Create companion guest docs + link to invitation (SERVER SIDE)
-      final addCompanion = _functions.httpsCallable('addCompanionToInvitation');
-
       final List<Map<String, dynamic>> invitations = [];
 
       for (final c in companionData) {
@@ -549,10 +543,11 @@ class RsvpResponseController extends GetxController {
 
         if (name.isEmpty || email.isEmpty) continue;
 
-        final res = await addCompanion.call({
-          'invitationId': invitationId!,
-          'token': token!,
-          'companion': {
+        final data = await _cloudFunctions.addCompanionToInvitation(
+          invitationId: invitationId!,
+          token: token!,
+          companion: {
+            'invitationId': invitationId!,
             'name': name,
             'email': email,
             'address': (c['address'] as String?)?.trim(),
@@ -563,9 +558,8 @@ class RsvpResponseController extends GetxController {
                 ? (c['gender'] as Gender).name
                 : c['gender'],
           },
-        });
+        );
 
-        final data = Map<String, dynamic>.from(res.data as Map);
         final createdGuestId = (data['guestId'] ?? '').toString().trim();
         final createdBatchId = (data['batchId'] ?? '').toString().trim();
         if (createdGuestId.isEmpty) continue;
@@ -586,33 +580,23 @@ class RsvpResponseController extends GetxController {
         return false;
       }
 
-      // ✅ 2) Fetch event invitationCode (event read is public in your rules)
+      // ✅ 2) Fetch event invitationCode through backend service
       String? invitationCode;
       try {
-        final eventDoc = await FirebaseFirestore.instance
-            .collection('events')
-            .doc(status.eventId)
-            .get();
-        if (eventDoc.exists) {
-          invitationCode = eventDoc.data()?['invitationCode'] as String?;
-        }
+        final event = await _firestoreService.getEventById(status.eventId);
+        invitationCode = event.invitationCode;
       } catch (_) {
         // optional
       }
 
       // ✅ 3) Send emails (Cloud Function also updates guests.isInvited server-side)
-      final sendInvites = _functions.httpsCallable('sendInvitations');
-
-      final cfRes = await sendInvites.call({
-        'eventId': status.eventId,
-        'organisationId': status.organisationId,
-        'demographicQuestionSetId': status.demographicQuestionSetId,
-        if (invitationCode != null && invitationCode.trim().isNotEmpty)
-          'invitationCode': invitationCode,
-        'invitations': invitations,
-      });
-
-      final resp = Map<String, dynamic>.from(cfRes.data as Map);
+      final resp = await _cloudFunctions.sendInvitationsRaw(
+        eventId: status.eventId,
+        organisationId: status.organisationId,
+        invitations: invitations,
+        demographicQuestionSetId: status.demographicQuestionSetId,
+        invitationCode: invitationCode,
+      );
       final results = (resp['results'] as List?) ?? const [];
       String? firstError;
       for (final r in results) {
@@ -656,13 +640,12 @@ class RsvpResponseController extends GetxController {
         'Failed to send companion invitations. Please try again.',
       );
       return false;
-    } on FirebaseFunctionsException catch (e) {
-      error.value = e.message ?? 'Failed to send companion invitations';
-      _snackbarController.showErrorMessage(error.value!);
-      return false;
     } catch (e, st) {
       debugPrint('❌ sendCompanionInvitations error: $e\n$st');
-      error.value = 'Failed to send companion invitations. Please try again.';
+      final message = e.toString().trim();
+      error.value = message.isNotEmpty
+          ? message
+          : 'Failed to send companion invitations. Please try again.';
       _snackbarController.showErrorMessage(error.value!);
       return false;
     } finally {
@@ -714,5 +697,4 @@ class RsvpResponseController extends GetxController {
       return null;
     }
   }
-
 }

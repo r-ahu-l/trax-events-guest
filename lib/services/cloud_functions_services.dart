@@ -1,5 +1,4 @@
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/event.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
@@ -13,6 +12,27 @@ class CloudFunctionsService extends GetxService {
   void onInit() {
     super.onInit();
     _functions = FirebaseFunctions.instance;
+  }
+
+  Future<Map<String, dynamic>> callBackendAction(
+    String action, {
+    Map<String, dynamic>? payload,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final callable = _functions.httpsCallable(
+      'backendDataApi',
+      options: HttpsCallableOptions(timeout: timeout),
+    );
+
+    final result = await callable.call(<String, dynamic>{
+      'action': action,
+      'payload': payload ?? const <String, dynamic>{},
+    });
+
+    final data = Map<String, dynamic>.from(result.data as Map);
+    final rawResult = data['result'];
+    if (rawResult is Map) return Map<String, dynamic>.from(rawResult);
+    return <String, dynamic>{'data': rawResult};
   }
 
   /// Saves organisation data through the cloud function
@@ -79,14 +99,7 @@ class CloudFunctionsService extends GetxService {
   /// Returns OrganisationCheckResponse with hasOrganisation, organisationId, and role
   Future<OrganisationCheckResponse> checkOrganisationInfo() async {
     try {
-      // Ensure user is authenticated
-      final currentUser = FirebaseAuth.instance.currentUser;
-      if (currentUser == null) {
-        throw Exception('User must be authenticated to check organisation');
-      }
-
-      print(
-          'Checking if organisation info exists for user: ${currentUser.uid}');
+      print('Checking if organisation info exists for current user');
 
       // Call the cloud function
       final callable = _functions.httpsCallable('checkOrganisationInfo');
@@ -184,6 +197,67 @@ class CloudFunctionsService extends GetxService {
     } catch (e) {
       rethrow;
     }
+  }
+
+  Future<Map<String, dynamic>> sendInvitationsRaw({
+    required String eventId,
+    required String organisationId,
+    required List<Map<String, dynamic>> invitations,
+    String? demographicQuestionSetId,
+    String? invitationCode,
+  }) async {
+    final callable = _functions.httpsCallable('sendInvitations');
+    final result = await callable.call(<String, dynamic>{
+      'eventId': eventId.trim(),
+      'organisationId': organisationId.trim(),
+      'invitations': invitations,
+      if (demographicQuestionSetId != null &&
+          demographicQuestionSetId.trim().isNotEmpty)
+        'demographicQuestionSetId': demographicQuestionSetId.trim(),
+      if (invitationCode != null && invitationCode.trim().isNotEmpty)
+        'invitationCode': invitationCode.trim(),
+    });
+
+    final data = result.data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return {'data': data};
+  }
+
+  Future<Map<String, dynamic>> addCompanionToInvitation({
+    required String invitationId,
+    required String token,
+    required Map<String, dynamic> companion,
+  }) async {
+    final callable = _functions.httpsCallable(
+      'addCompanionToInvitation',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+    );
+
+    final result = await callable.call(<String, dynamic>{
+      'invitationId': invitationId.trim(),
+      'token': token.trim(),
+      'companion': companion,
+    });
+
+    final data = result.data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    return {'data': data};
+  }
+
+  Future<Map<String, dynamic>> signupAdmin({
+    required String email,
+    required String password,
+  }) async {
+    final callable = _functions.httpsCallable(
+      'signupAdmin',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+    );
+    final result = await callable.call(<String, dynamic>{
+      'email': email.trim(),
+      'password': password,
+    });
+    if (result.data is Map) return Map<String, dynamic>.from(result.data);
+    return {'data': result.data};
   }
 
   Future<Map<String, dynamic>> submitDemographics({

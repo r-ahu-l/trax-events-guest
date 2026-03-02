@@ -8,8 +8,22 @@ import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/wi
 /// Guest Demographics View Page
 /// Shows demographics responses with option to edit
 /// UI matches the Traxx demographics page for consistency
-class GuestDemographicsViewPage extends StatelessWidget {
+class GuestDemographicsViewPage extends StatefulWidget {
   const GuestDemographicsViewPage({super.key});
+
+  @override
+  State<GuestDemographicsViewPage> createState() =>
+      _GuestDemographicsViewPageState();
+}
+
+class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
+  final ScrollController _pageCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +39,10 @@ class GuestDemographicsViewPage extends StatelessWidget {
 
         // Main scroll view
         Scrollbar(
+          controller: _pageCtrl,
           thumbVisibility: true,
           child: SingleChildScrollView(
+            controller: _pageCtrl,
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.symmetric(
                 horizontal: outerHPad, vertical: outerVPad),

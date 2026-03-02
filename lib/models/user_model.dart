@@ -55,6 +55,37 @@ class UserModel {
   }
 
   factory UserModel.fromFirestore(Map<String, dynamic> data, [String? id]) {
+    DateTime? parseDate(dynamic value) {
+      if (value == null) return null;
+      if (value is DateTime) return value;
+      if (value is Timestamp) return value.toDate();
+      if (value is num) {
+        return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true)
+            .toLocal();
+      }
+      if (value is String) {
+        final raw = value.trim();
+        if (raw.isEmpty) return null;
+        final asNum = int.tryParse(raw);
+        if (asNum != null) {
+          return DateTime.fromMillisecondsSinceEpoch(asNum, isUtc: true)
+              .toLocal();
+        }
+        return DateTime.tryParse(raw)?.toLocal();
+      }
+      if (value is Map) {
+        final sec = value['seconds'] ?? value['_seconds'];
+        if (sec is num) {
+          final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+          final millis = sec.toInt() * 1000 +
+              ((nanos is num ? nanos.toInt() : 0) ~/ 1000000);
+          return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+              .toLocal();
+        }
+      }
+      return null;
+    }
+
     return UserModel(
       userId: data['userId'] as String?,
       // userId: id ?? data['userId'] as String?,
@@ -64,12 +95,8 @@ class UserModel {
         orElse: () => UserRole.user,
       ),
       email: data['email'] as String,
-      createdAt: (data['createdAt'] is Timestamp)
-          ? (data['createdAt'] as Timestamp).toDate()
-          : null,
-      modifiedAt: (data['modifiedAt'] is Timestamp)
-          ? (data['modifiedAt'] as Timestamp).toDate()
-          : null,
+      createdAt: parseDate(data['createdAt']),
+      modifiedAt: parseDate(data['modifiedAt']),
       isDisabled: data['isDisabled'] as bool? ?? false,
     );
   }

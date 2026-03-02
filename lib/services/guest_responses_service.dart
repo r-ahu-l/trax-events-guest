@@ -1,303 +1,247 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/demographic_response_model.dart';
-import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
+import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 
-/// Service for fetching and updating guest responses from Firestore
-/// Provides clean separation between business logic and data access
 class GuestResponsesService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
 
-  // Collection names
-  static const String _demographicResponsesCollection =
-      'demographicQuestionsResponses';
-  static const String _menuResponsesCollection = 'menuSelectedItemsResponses';
-
-  /// Fetch demographic response for a guest
-  ///
-  /// Queries the demographicQuestionsResponses collection by guestId and eventId
-  /// Returns null if no response is found
   Future<DemographicResponseModel?> fetchDemographicResponse({
     required String guestId,
     required String eventId,
   }) async {
     try {
-      print(
-          '📋 Fetching demographic response for guest: $guestId, event: $eventId');
+      final res = await _cloud.callBackendAction(
+        'fetchDemographicResponse',
+        payload: <String, dynamic>{
+          'guestId': guestId,
+          'eventId': eventId,
+        },
+      );
 
-      final query = await _db
-          .collection(_demographicResponsesCollection)
-          .where('guestId', isEqualTo: guestId)
-          .where('eventId', isEqualTo: eventId)
-          .limit(1)
-          .get();
+      final raw = res['response'];
+      if (raw is! Map) return null;
 
-      if (query.docs.isEmpty) {
-        print('ℹ️ No demographic response found');
-        return null;
-      }
-
-      final doc = query.docs.first;
-      final data = doc.data();
-      data['responseId'] = doc.id; // Add document ID to data
-
-      final response = DemographicResponseModel.fromFirestore(data);
-      print('✅ Demographic response found: ${response.answers.length} answers');
-
-      return response;
-    } catch (e, stackTrace) {
-      print('❌ Error fetching demographic response: $e');
-      print('Stack trace: $stackTrace');
+      final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+      return DemographicResponseModel.fromFirestore(data);
+    } catch (_) {
       return null;
     }
   }
 
-  /// Fetch menu selection response for a guest
-  ///
-  /// Queries the menuSelectedItemsResponses collection by guestId and eventId
-  /// Returns null if no response is found
   Future<MenuSelectionResponseModel?> fetchMenuSelectionResponse({
     required String guestId,
     required String eventId,
   }) async {
     try {
-      print(
-          '🍽️ Fetching menu selection response for guest: $guestId, event: $eventId');
+      final res = await _cloud.callBackendAction(
+        'fetchMenuSelectionResponse',
+        payload: <String, dynamic>{
+          'guestId': guestId,
+          'eventId': eventId,
+        },
+      );
 
-      final query = await _db
-          .collection(_menuResponsesCollection)
-          .where('guestId', isEqualTo: guestId)
-          .where('eventId', isEqualTo: eventId)
-          .limit(1)
-          .get();
+      final raw = res['response'];
+      if (raw is! Map) return null;
 
-      if (query.docs.isEmpty) {
-        print('ℹ️ No menu selection response found');
-        return null;
-      }
-
-      final doc = query.docs.first;
-      final data = doc.data();
-      data['responseId'] = doc.id; // Add document ID to data
-
-      final response = MenuSelectionResponseModel.fromFirestore(data);
-      print(
-          '✅ Menu selection response found: ${response.selectedCount} items selected');
-
-      return response;
-    } catch (e, stackTrace) {
-      print('❌ Error fetching menu selection response: $e');
-      print('Stack trace: $stackTrace');
+      final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+      return MenuSelectionResponseModel.fromFirestore(data);
+    } catch (_) {
       return null;
     }
   }
 
-  /// Update or create demographic response in Firestore
-  ///
-  /// If responseId is empty, creates a new document
-  /// Otherwise updates the existing document with modifiedAt server timestamp
-  /// Returns the response with the document ID set
   Future<DemographicResponseModel> updateDemographicResponse(
     DemographicResponseModel response,
   ) async {
-    try {
-      print('📝 Updating demographic response: ${response.responseId}');
+    final res = await _cloud.callBackendAction(
+      'upsertDemographicResponse',
+      payload: <String, dynamic>{
+        'response': response.toFirestore()
+          ..['responseId'] = response.responseId
+          ..['createdAt'] = response.createdAt.millisecondsSinceEpoch
+          ..['modifiedAt'] = response.modifiedAt?.millisecondsSinceEpoch,
+      },
+    );
 
-      if (response.responseId.isEmpty) {
-        // Create new document
-        print('📝 Creating new demographic response document...');
-        final docRef = await _db
-            .collection(_demographicResponsesCollection)
-            .add(response.toFirestore());
-        
-        // Return response with the new document ID
-        final updatedResponse = response.copyWith(responseId: docRef.id);
-        print('✅ Demographic response created with ID: ${docRef.id}');
-        return updatedResponse;
-      } else {
-        // Update existing document with modifiedAt server timestamp
-        final firestoreData = response.toFirestore();
-        // Use Firestore server timestamp for modifiedAt
-        firestoreData['modifiedAt'] = FieldValue.serverTimestamp();
-        
-        await _db
-            .collection(_demographicResponsesCollection)
-            .doc(response.responseId)
-            .update(firestoreData);
-
-        print('✅ Demographic response updated successfully with server timestamp modifiedAt');
-        return response.copyWith(modifiedAt: DateTime.now());
-      }
-    } catch (e, stackTrace) {
-      print('❌ Error updating demographic response: $e');
-      print('Stack trace: $stackTrace');
-      rethrow;
+    final raw = res['response'];
+    if (raw is! Map) {
+      throw Exception('Failed to save demographic response');
     }
+
+    final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+    return DemographicResponseModel.fromFirestore(data);
   }
 
-  /// Update menu selection response in Firestore
-  ///
-  /// Updates an existing response document
-  /// Throws exception if update fails
   Future<void> updateMenuSelectionResponse(
     MenuSelectionResponseModel response,
   ) async {
-    try {
-      print('📝 Updating menu selection response: ${response.responseId}');
-
-      await _db
-          .collection(_menuResponsesCollection)
-          .doc(response.responseId)
-          .update(response.toFirestore());
-
-      print('✅ Menu selection response updated successfully');
-    } catch (e, stackTrace) {
-      print('❌ Error updating menu selection response: $e');
-      print('Stack trace: $stackTrace');
-      rethrow;
-    }
+    await _cloud.callBackendAction(
+      'updateMenuSelectionResponse',
+      payload: <String, dynamic>{
+        'response': response.toFirestore()
+          ..['responseId'] = response.responseId
+          ..['createdAt'] = response.createdAt.millisecondsSinceEpoch,
+      },
+    );
   }
 
-  /// Fetch both demographic and menu responses at once
-  ///
-  /// Convenience method that fetches both responses in parallel
-  /// Returns a map with both responses (null if not found)
   Future<Map<String, dynamic>> fetchAllResponses({
     required String guestId,
     required String eventId,
   }) async {
-    print('📦 Fetching all responses for guest: $guestId, event: $eventId');
-
-    // Fetch both in parallel for better performance
-    final results = await Future.wait([
+    final results = await Future.wait<dynamic>([
       fetchDemographicResponse(guestId: guestId, eventId: eventId),
       fetchMenuSelectionResponse(guestId: guestId, eventId: eventId),
     ]);
 
-    return {
-      'demographics': results[0],
-      'menuSelection': results[1],
+    return <String, dynamic>{
+      'demographics': results[0] as DemographicResponseModel?,
+      'menuSelection': results[1] as MenuSelectionResponseModel?,
     };
   }
 
-  /// Check if guest has submitted demographics
   Future<bool> hasDemographicResponse({
     required String guestId,
     required String eventId,
   }) async {
-    try {
-      final query = await _db
-          .collection(_demographicResponsesCollection)
-          .where('guestId', isEqualTo: guestId)
-          .where('eventId', isEqualTo: eventId)
-          .limit(1)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'hasDemographicResponse',
+      payload: <String, dynamic>{
+        'guestId': guestId,
+        'eventId': eventId,
+      },
+    );
 
-      return query.docs.isNotEmpty;
-    } catch (e) {
-      print('❌ Error checking demographic response: $e');
-      return false;
-    }
+    return res['exists'] == true;
   }
 
-  /// Check if guest has submitted menu selection
   Future<bool> hasMenuSelectionResponse({
     required String guestId,
     required String eventId,
   }) async {
-    try {
-      final query = await _db
-          .collection(_menuResponsesCollection)
-          .where('guestId', isEqualTo: guestId)
-          .where('eventId', isEqualTo: eventId)
-          .limit(1)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'hasMenuSelectionResponse',
+      payload: <String, dynamic>{
+        'guestId': guestId,
+        'eventId': eventId,
+      },
+    );
 
-      return query.docs.isNotEmpty;
-    } catch (e) {
-      print('❌ Error checking menu selection response: $e');
-      return false;
-    }
+    return res['exists'] == true;
   }
 
-  /// Fetch all guests in a group by groupId
-  ///
-  /// Returns a list of all guests (main + companions) sharing the same groupId
-  /// Returns empty list if no groupId or no guests found
   Future<List<GuestModel>> fetchGroupGuests({
     required String groupId,
     required String eventId,
   }) async {
-    try {
-      if (groupId.isEmpty) return [];
+    if (groupId.isEmpty) return <GuestModel>[];
 
-      final query = await _db
-          .collection('guests')
-          .where('groupId', isEqualTo: groupId)
-          .where('eventId', isEqualTo: eventId)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'fetchGroupGuests',
+      payload: <String, dynamic>{
+        'groupId': groupId,
+        'eventId': eventId,
+      },
+    );
 
-      final guests = query.docs
-          .map((doc) => GuestModel.fromFirestore(doc.data(), doc.id))
-          .where((g) =>
-              g.isDisabled != true) // ✅ local filter (missing field is ok)
-          .toList();
+    final raw = res['guests'];
+    if (raw is! List) return <GuestModel>[];
 
-      // Sort: main guest first, then companions
-      guests.sort((a, b) {
-        if (a.isCompanion == b.isCompanion) return 0;
-        return a.isCompanion ? 1 : -1;
-      });
-
-      return guests;
-    } catch (e) {
-      print('❌ Error fetching group guests: $e');
-      return [];
-    }
+    return raw
+        .whereType<Map>()
+        .map((e) => _normalizeDateFields(Map<String, dynamic>.from(e)))
+        .map((data) => GuestModel.fromFirestore(data, (data['id'] ?? '').toString()))
+        .toList();
   }
 
-  /// Fetch responses for all guests in a group
-  ///
-  /// Returns a map of guestId -> response data
-  /// Useful for loading all companion responses at once
   Future<Map<String, Map<String, dynamic>>> fetchGroupResponses({
     required String groupId,
     required String eventId,
   }) async {
-    try {
-      print('📦 Fetching responses for all guests in group: $groupId');
+    final guests = await fetchGroupGuests(groupId: groupId, eventId: eventId);
 
-      // First, get all guests in the group
-      final guests = await fetchGroupGuests(
-        groupId: groupId,
+    if (guests.isEmpty) return <String, Map<String, dynamic>>{};
+
+    final responseFutures = guests.map((guest) async {
+      final guestId = guest.guestId ?? guest.docId;
+      final responses = await fetchAllResponses(
+        guestId: guestId,
         eventId: eventId,
       );
+      return MapEntry(guestId, responses);
+    });
 
-      if (guests.isEmpty) {
-        print('⚠️ No guests found in group');
-        return {};
+    final responsesList = await Future.wait(responseFutures);
+    return Map<String, Map<String, dynamic>>.fromEntries(responsesList);
+  }
+
+  Map<String, dynamic> _normalizeDateFields(Map<String, dynamic> input) {
+    final out = <String, dynamic>{};
+    input.forEach((key, value) {
+      if (value is Map) {
+        out[key] = _normalizeDateFields(Map<String, dynamic>.from(value));
+        return;
       }
 
-      // Fetch responses for each guest in parallel
-      final responseFutures = guests.map((guest) async {
-        final guestId = guest.guestId!;
-        final responses = await fetchAllResponses(
-          guestId: guestId,
-          eventId: eventId,
-        );
-        return MapEntry(guestId, responses);
-      });
+      if (value is List) {
+        out[key] = value
+            .map((e) => e is Map
+                ? _normalizeDateFields(Map<String, dynamic>.from(e))
+                : e)
+            .toList();
+        return;
+      }
 
-      final responsesList = await Future.wait(responseFutures);
-      final responsesMap = Map.fromEntries(responsesList);
+      out[key] = _shouldParseDateKey(key) ? (_toDateTime(value) ?? value) : value;
+    });
+    return out;
+  }
 
-      print('✅ Loaded responses for ${guests.length} guests');
+  bool _shouldParseDateKey(String key) {
+    final k = key.trim().toLowerCase();
+    return k.endsWith('at') ||
+        k.contains('date') ||
+        k.contains('time') ||
+        k == 'expiresat' ||
+        k == 'rsvpdeadline' ||
+        k == 'startdatetime' ||
+        k == 'enddatetime';
+  }
 
-      return responsesMap;
-    } catch (e, stackTrace) {
-      print('❌ Error fetching group responses: $e');
-      print('Stack trace: $stackTrace');
-      return {};
+  DateTime? _toDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+
+    if (value is num) {
+      return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true)
+          .toLocal();
     }
+
+    if (value is String) {
+      final raw = value.trim();
+      if (raw.isEmpty) return null;
+      final asNum = int.tryParse(raw);
+      if (asNum != null) {
+        return DateTime.fromMillisecondsSinceEpoch(asNum, isUtc: true)
+            .toLocal();
+      }
+      return DateTime.tryParse(raw)?.toLocal();
+    }
+
+    if (value is Map) {
+      final sec = value['seconds'] ?? value['_seconds'];
+      if (sec is num) {
+        final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+        final millis =
+            sec.toInt() * 1000 + ((nanos is num ? nanos.toInt() : 0) ~/ 1000000);
+        return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+            .toLocal();
+      }
+    }
+
+    return null;
   }
 }

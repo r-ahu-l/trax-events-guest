@@ -99,17 +99,36 @@ class InvitationStatus {
     Map<String, dynamic> data,
   ) {
     final isAttending = data['isAttending'] as bool?;
-
-    // Convert Timestamps to DateTime
-    final rsvpTimestamp = data['rsvpSubmittedAt'] as Timestamp?;
-    final sentAtTimestamp = data['sentAt'] as Timestamp?;
-    final usedAtTimestamp = data['usedAt'] as Timestamp?;
-    final createdAtTimestamp = data['createdAt'] as Timestamp?;
-    final expiresAtTimestamp = data['expiresAt'] as Timestamp?;
-    final companionsSubmittedAtTimestamp =
-        data['companionsSubmittedAt'] as Timestamp?;
-    final menuSubmittedAtTimestamp =
-        data['menuSelectionSubmittedAt'] as Timestamp?;
+    DateTime? parseDate(dynamic value) {
+      if (value == null) return null;
+      if (value is DateTime) return value;
+      if (value is Timestamp) return value.toDate();
+      if (value is num) {
+        return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true)
+            .toLocal();
+      }
+      if (value is String) {
+        final raw = value.trim();
+        if (raw.isEmpty) return null;
+        final asNum = int.tryParse(raw);
+        if (asNum != null) {
+          return DateTime.fromMillisecondsSinceEpoch(asNum, isUtc: true)
+              .toLocal();
+        }
+        return DateTime.tryParse(raw)?.toLocal();
+      }
+      if (value is Map) {
+        final sec = value['seconds'] ?? value['_seconds'];
+        if (sec is num) {
+          final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+          final millis = sec.toInt() * 1000 +
+              ((nanos is num ? nanos.toInt() : 0) ~/ 1000000);
+          return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+              .toLocal();
+        }
+      }
+      return null;
+    }
 
     return InvitationStatus(
       invitationId: invitationId,
@@ -122,18 +141,18 @@ class InvitationStatus {
       maxGuestInvite: data['maxGuestInvite'] as int? ?? 0,
       token: data['token'] as String? ?? '',
       sent: data['sent'] as bool? ?? false,
-      sentAt: sentAtTimestamp?.toDate(),
+      sentAt: parseDate(data['sentAt']),
       postmarkMessageId: data['postmarkMessageId'] as String?,
       used: data['used'] as bool? ?? false,
-      usedAt: usedAtTimestamp?.toDate(),
-      createdAt: createdAtTimestamp?.toDate(),
-      expiresAt: expiresAtTimestamp?.toDate(),
+      usedAt: parseDate(data['usedAt']),
+      createdAt: parseDate(data['createdAt']),
+      expiresAt: parseDate(data['expiresAt']),
       hasResponded: isAttending != null,
       isAttending: isAttending,
-      rsvpSubmittedAt: rsvpTimestamp?.toDate(),
+      rsvpSubmittedAt: parseDate(data['rsvpSubmittedAt']),
       declineReason: data['declineReason'] as String?,
       companionsCount: data['companionsCount'] as int?,
-      companionsSubmittedAt: companionsSubmittedAtTimestamp?.toDate(),
+      companionsSubmittedAt: parseDate(data['companionsSubmittedAt']),
       isInvitingCompanionsByEmail: data['isInvitingCompanionsByEmail'] as bool?,
       companions: (data['companions'] as List<dynamic>?)
               ?.map((e) => e as Map<String, dynamic>)
@@ -141,7 +160,7 @@ class InvitationStatus {
           [],
       responseId: data['responseId'] as String?,
       menuSelectionSubmitted: data['menuSelectionSubmitted'] as bool? ?? false,
-      menuSelectionSubmittedAt: menuSubmittedAtTimestamp?.toDate(),
+      menuSelectionSubmittedAt: parseDate(data['menuSelectionSubmittedAt']),
     );
   }
 

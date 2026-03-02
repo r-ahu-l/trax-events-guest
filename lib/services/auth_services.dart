@@ -1,8 +1,11 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:get/get.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 
 class AuthServices {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final CloudFunctionsService _cloudFunctions = Get.find<CloudFunctionsService>();
 
   // Get current user
   User? get currentUser => _auth.currentUser;
@@ -33,13 +36,12 @@ class AuthServices {
     try {
       print('Services: Creating admin user');
 
-      final callable = FirebaseFunctions.instance.httpsCallable('signupAdmin');
-      final result = await callable.call({
-        'email': email,
-        'password': password,
-      });
+      final result = await _cloudFunctions.signupAdmin(
+        email: email,
+        password: password,
+      );
 
-      print('Cloud function result: ${result.data}');
+      print('Cloud function result: $result');
 
       // Wait a bit for the user creation to propagate
       await Future.delayed(const Duration(milliseconds: 500));

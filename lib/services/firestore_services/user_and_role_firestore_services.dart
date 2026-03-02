@@ -1,266 +1,167 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/user_model.dart';
-import 'package:trax_guest_portal/utils/collect_ref.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 import 'package:uuid/uuid.dart';
 
-// /// Aggregates a user document with its role document.
-// class UserAndRole {
-//   final UserModel user;
-//   final OrganisationUserRole role;
-
-//   UserAndRole({required this.user, required this.role});
-// }
-
-/// Firestore services that keeps `users` and `roles` documents in sync.
-///
-/// Both documents are written in a single batch so they are either created
-/// together or not at all.
 class UserAndRoleFirestoreServices {
-  UserAndRoleFirestoreServices({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
 
-  final FirebaseFirestore _db;
-
-  CollectionReference<Map<String, dynamic>> get _usersRef =>
-    _db.collection(usersCol);
-
-  /// Creates a user document. Documents use Firestore auto-IDs, while a
-  /// logical `userId` field is stored inside the document. The caller may
-  /// provide `user.userId`; otherwise a UUID is generated.
-  // Future<void> createUserWithRole({
-  //   required UserModel user,
-  // }) async {
-  //   final userFieldId =
-  //       (user.userId != null && user.userId!.isNotEmpty) ? user.userId! : const Uuid().v4();
-
-  //   final userDocRef = _usersRef.doc();
-  //   await userDocRef.set(user.copyWith(userId: userFieldId).toFirestoreCreate());
-  // }
-
-  /// Saves a user model to Firestore and returns the saved model.
-  /// The document uses an auto-generated Firestore id while the logical
-  /// `userId` field is stored inside the document. The returned model has
-  /// the `userId` field set (either provided or newly generated).
   Future<UserModel> saveUser({required UserModel user}) async {
-    final userFieldId =
-        (user.userId != null && user.userId!.isNotEmpty) ? user.userId! : const Uuid().v4();
+    final userFieldId = (user.userId != null && user.userId!.isNotEmpty)
+        ? user.userId!
+        : const Uuid().v4();
 
-    final toSave = user.copyWith(userId: userFieldId);
-    final userDocRef = _usersRef.doc();
-    await userDocRef.set(toSave.toFirestoreCreate());
+    final res = await _cloud.callBackendAction(
+      'saveUser',
+      payload: <String, dynamic>{
+        'user': <String, dynamic>{
+          ...user.toFirestoreCreate(),
+          'userId': userFieldId,
+        },
+      },
+    );
 
-    // Return the model that was saved (timestamps will be set server-side).
-    return toSave;
-  }
-  Future<void> deleteUser({required String userId}) async {
-    try {
-      final snap = await _usersRef
-          .where('userId', isEqualTo: userId)
-          .limit(1)
-          .get();
-
-      if (snap.docs.isEmpty) {
-        print('No user found with userId: $userId');
-        return;
-      }
-
-      final docRef = snap.docs.first.reference;
-      await docRef.delete();
-      print('User with userId: $userId deleted successfully.');
-    } on FirebaseException catch (e) {
-      print('Firestore error deleting user: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error deleting user: $e');
-      rethrow;
+    final raw = res['user'];
+    if (raw is! Map) {
+      throw Exception('Failed to save user');
     }
+
+    final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+    return UserModel.fromFirestore(data);
   }
+
+  Future<void> deleteUser({required String userId}) async {
+    await _cloud.callBackendAction(
+      'deleteUser',
+      payload: <String, dynamic>{'userId': userId},
+    );
+  }
+
   Future<UserModel> updateUser({required UserModel user}) async {
     if (user.userId == null || user.userId!.isEmpty) {
       throw ArgumentError('user.userId is required to update user');
     }
 
-    try {
-      final snap = await _usersRef
-          .where('userId', isEqualTo: user.userId)
-          .limit(1)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'updateUser',
+      payload: <String, dynamic>{
+        'user': <String, dynamic>{
+          ...user.toFirestoreUpdate(),
+          'userId': user.userId,
+        },
+      },
+    );
 
-      if (snap.docs.isEmpty) {
-        throw Exception('User not found for userId: ${user.userId}');
-      }
-
-      final docRef = snap.docs.first.reference;
-      await docRef.set(user.toFirestoreUpdate(), SetOptions(merge: true));
-
-      return user;
-    } on FirebaseException catch (e) {
-      print('Firestore error updating user: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error updating user: $e');
-      rethrow;
+    final raw = res['user'];
+    if (raw is! Map) {
+      throw Exception('Failed to update user: ${user.userId}');
     }
+
+    final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+    return UserModel.fromFirestore(data);
   }
 
-  /// Fetches a single user document by logical userId (stored in field)
-  /// and organisationId. Returns `null` if not found.
   Future<UserModel?> getUserWithRole({
     required String userId,
     required String organisationId,
   }) async {
-    try {
-      final snap = await _usersRef
-          .where('userId', isEqualTo: userId)
-          .where('organisationId', isEqualTo: organisationId)
-          .where('isDisabled', isEqualTo: false)
-          .limit(1)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'getUserWithRole',
+      payload: <String, dynamic>{
+        'userId': userId,
+        'organisationId': organisationId,
+      },
+    );
 
-      if (snap.docs.isEmpty) return null;
-      final d = snap.docs.first;
-      return UserModel.fromFirestore(d.data(), d.id);
-    } on FirebaseException catch (e) {
-      print('Firestore error fetching user: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error fetching user: $e');
-      rethrow;
-    }
+    final raw = res['user'];
+    if (raw is! Map) return null;
+
+    final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+    return UserModel.fromFirestore(data);
   }
 
-  /// Fetches all active users for a given organisation.
-  ///
-  /// Returns a list of `UserModel`. Query is performed directly on the
-  /// `users` collection using `organisationId` and `isDisabled` filters.
   Future<List<UserModel>> getAllUsersWithRole({
     required String organisationId,
   }) async {
-    try {
-      final userSnap = await _usersRef
-          .where('organisationId', isEqualTo: organisationId)
-          .where('isDisabled', isEqualTo: false)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'getAllUsersWithRole',
+      payload: <String, dynamic>{'organisationId': organisationId},
+    );
 
-      if (userSnap.docs.isEmpty) return <UserModel>[];
+    final raw = res['users'];
+    if (raw is! List) return <UserModel>[];
 
-      final users = userSnap.docs
-          .map((d) => UserModel.fromFirestore(d.data(), d.id))
-          .toList();
-
-      return users;
-    } on FirebaseException catch (e) {
-      print('Firestore error fetching users: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error fetching users: $e');
-      rethrow;
-    }
+    return raw
+        .whereType<Map>()
+        .map((e) => _normalizeDateFields(Map<String, dynamic>.from(e)))
+        .map(UserModel.fromFirestore)
+        .toList();
   }
 
-  // /// Updates existing user and role docs together.
-  // /// Throws if the role document cannot be found.
-  // Future<void> updateUserWithRole({
-  //   required UserModel user,
-  //   required OrganisationUserRole role,
-  // }) async {
-  //   final userId = user.userId;
-  //   if (userId == null || userId.isEmpty) {
-  //     throw ArgumentError('user.userId is required to update user & role');
-  //   }
-  //   if (role.userId != userId) {
-  //     throw ArgumentError('role.userId must match user.userId');
-  //   }
+  Map<String, dynamic> _normalizeDateFields(Map<String, dynamic> input) {
+    final out = <String, dynamic>{};
+    input.forEach((key, value) {
+      if (value is Map) {
+        out[key] = _normalizeDateFields(Map<String, dynamic>.from(value));
+        return;
+      }
 
-  //   final userDocRef = _usersRef.doc(userId);
-  //   final roleDocRef = await _resolveRoleDocRef(role);
+      if (value is List) {
+        out[key] = value
+            .map((e) => e is Map
+                ? _normalizeDateFields(Map<String, dynamic>.from(e))
+                : e)
+            .toList();
+        return;
+      }
 
-  //   final batch = _db.batch();
-  //   batch.set(userDocRef, user.toFirestoreUpdate(), SetOptions(merge: true));
-  //   batch.set(roleDocRef, role.copyWith(id: roleDocRef.id).toFirestoreUpdate(),
-  //       SetOptions(merge: true));
+      out[key] = _shouldParseDateKey(key) ? (_toDateTime(value) ?? value) : value;
+    });
+    return out;
+  }
 
-  //   await batch.commit();
-  // }
+  bool _shouldParseDateKey(String key) {
+    final k = key.trim().toLowerCase();
+    return k.endsWith('at') ||
+        k.contains('date') ||
+        k.contains('time') ||
+        k == 'expiresat' ||
+        k == 'rsvpdeadline' ||
+        k == 'startdatetime' ||
+        k == 'enddatetime';
+  }
 
-  // /// Soft deletes user and role by marking `isDisabled` true.
-  // Future<void> disableUserWithRole({
-  //   required String userId,
-  //   required String organisationId,
-  // }) async {
-  //   final roleDocRef = await _findRoleDocRef(
-  //     userId: userId,
-  //     organisationId: organisationId,
-  //   );
+  DateTime? _toDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
 
-  //   final batch = _db.batch();
-  //   batch.set(
-  //     _usersRef.doc(userId),
-  //     {
-  //       'isDisabled': true,
-  //       'modifiedAt': FieldValue.serverTimestamp(),
-  //     },
-  //     SetOptions(merge: true),
-  //   );
-  //   batch.set(
-  //     roleDocRef,
-  //     {
-  //       'isDisabled': true,
-  //       'modifiedAt': FieldValue.serverTimestamp(),
-  //     },
-  //     SetOptions(merge: true),
-  //   );
+    if (value is num) {
+      return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true)
+          .toLocal();
+    }
 
-  //   await batch.commit();
-  // }
+    if (value is String) {
+      final raw = value.trim();
+      if (raw.isEmpty) return null;
+      final asNum = int.tryParse(raw);
+      if (asNum != null) {
+        return DateTime.fromMillisecondsSinceEpoch(asNum, isUtc: true)
+            .toLocal();
+      }
+      return DateTime.tryParse(raw)?.toLocal();
+    }
 
-  // Future<DocumentReference<Map<String, dynamic>>> _resolveRoleDocRef(
-  //     OrganisationUserRole role) async {
-  //   // If a logical role.id (field) is provided, try to find the document
-  //   // that contains that `id` field. This keeps the document name as an
-  //   // auto-generated Firestore id while allowing callers to use their own
-  //   // `id` value stored inside the document.
-  //   if (role.id != null && role.id!.isNotEmpty) {
-  //     final byField = await _rolesRef
-  //         .where('id', isEqualTo: role.id)
-  //         .limit(1)
-  //         .get();
-  //     if (byField.docs.isNotEmpty) {
-  //       return byField.docs.first.reference;
-  //     }
+    if (value is Map) {
+      final sec = value['seconds'] ?? value['_seconds'];
+      if (sec is num) {
+        final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+        final millis =
+            sec.toInt() * 1000 + ((nanos is num ? nanos.toInt() : 0) ~/ 1000000);
+        return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+            .toLocal();
+      }
+    }
 
-  //     // Backwards compatibility: if someone passed an old-style doc id in
-  //     // role.id, attempt to resolve it as a document id as a fallback.
-  //     final possibleDocRef = _rolesRef.doc(role.id);
-  //     final possibleDoc = await possibleDocRef.get();
-  //     if (possibleDoc.exists) {
-  //       return possibleDocRef;
-  //     }
-
-  //     throw Exception('Role document not found for id: ${role.id}');
-  //   }
-
-  //   return _findRoleDocRef(
-  //     userId: role.userId,
-  //     organisationId: role.organisationId,
-  //   );
-  // }
-
-  // Future<DocumentReference<Map<String, dynamic>>> _findRoleDocRef({
-  //   required String userId,
-  //   required String organisationId,
-  // }) async {
-  //   final existing = await _rolesRef
-  //       .where('userId', isEqualTo: userId)
-  //       .where('organisationId', isEqualTo: organisationId)
-  //       .limit(1)
-  //       .get();
-
-  //   if (existing.docs.isEmpty) {
-  //     throw Exception(
-  //         'Role document not found for userId: $userId, organisationId: $organisationId');
-  //   }
-
-  //   return existing.docs.first.reference;
-  // }
+    return null;
+  }
 }

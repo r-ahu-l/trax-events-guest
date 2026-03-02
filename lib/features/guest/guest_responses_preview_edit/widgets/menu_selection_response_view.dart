@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
-import 'dart:math';
+import 'package:trax_guest_portal/services/guest_firestore_services.dart';
 
 class MenuSelectionResponseView extends StatelessWidget {
   final MenuSelectionResponseModel response;
@@ -17,6 +17,9 @@ class MenuSelectionResponseView extends StatelessWidget {
     required this.response,
     this.showPrices = true,
   });
+
+  GuestFirestoreServices get _guestFirestore =>
+      Get.find<GuestFirestoreServices>();
 
   @override
   Widget build(BuildContext context) {
@@ -318,24 +321,12 @@ class MenuSelectionResponseView extends StatelessWidget {
       final ids = response.selectedMenuItemIds;
       if (ids.isEmpty) return [];
 
-      // Firestore whereIn has a limit (commonly 10)
-      final chunks = <List<String>>[];
-      for (int i = 0; i < ids.length; i += 10) {
-        chunks.add(ids.sublist(i, min(i + 10, ids.length)));
-      }
-
-      final docs = <QueryDocumentSnapshot<Map<String, dynamic>>>[];
-      for (final c in chunks) {
-        final snap = await FirebaseFirestore.instance
-            .collection('menu_items')
-            .where(FieldPath.documentId, whereIn: c)
-            .get();
-        docs.addAll(snap.docs);
-      }
-
       final byId = <String, MenuItem>{};
-      for (final d in docs) {
-        byId[d.id] = MenuItem.fromFirestore(d.data(), d.id);
+      final items = await _guestFirestore.getMenuItemsDirectlyByIds(ids);
+      for (final item in items) {
+        final id = (item['id'] ?? '').toString().trim();
+        if (id.isEmpty) continue;
+        byId[id] = MenuItem.fromFirestore(item, id);
       }
 
       // Preserve the selection order

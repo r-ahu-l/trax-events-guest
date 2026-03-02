@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/event.dart';
@@ -65,14 +64,13 @@ class GuestLayoutController extends GetxController {
     error.value = null;
 
     try {
-      final invitationDoc =
-          await _invitationServices.getInvitation(invitationId);
-      if (!invitationDoc.exists || invitationDoc.data() == null) {
+      final invitationData = await _invitationServices.getInvitation(invitationId);
+      if (invitationData == null) {
         debugPrint('❌ Invitation not found: $invitationId');
         return;
       }
 
-      final eventId = (invitationDoc.data()?['eventId'] as String?)?.trim();
+      final eventId = (invitationData['eventId'] as String?)?.trim();
       if (eventId == null || eventId.isEmpty) {
         debugPrint('❌ No eventId in invitation');
         return;
@@ -107,48 +105,9 @@ class GuestLayoutController extends GetxController {
       _currentVenueId = venueId;
 
       Map<String, dynamic>? venueData;
-
-      // ✅ 1) Try direct doc lookup (when event stores venue docId)
-      final doc = await FirebaseFirestore.instance
-          .collection('venues')
-          .doc(venueId)
-          .get();
-
-      if (doc.exists && doc.data() != null) {
-        venueData = doc.data()!;
-        debugPrint('✅ Venue found by DOC ID: $venueId');
-      }
+      venueData = await _firestoreServices.getVenueById(venueId);
 
       debugPrint('🏛️ venueData found? ${venueData != null}');
-
-      // ✅ 2) Fallback: query by venueID field (when event stores venueID)
-      if (venueData == null) {
-        final qs = await FirebaseFirestore.instance
-            .collection('venues')
-            .where('venueID', isEqualTo: venueId)
-            .limit(1)
-            .get();
-
-        if (qs.docs.isNotEmpty) venueData = qs.docs.first.data();
-        if (qs.docs.isNotEmpty) {
-          venueData = qs.docs.first.data();
-          debugPrint('✅ Venue found by venueID field: $venueId');
-        }
-      }
-
-      // ✅ 3) Extra fallback: some schemas use `venueId` field
-      if (venueData == null) {
-        final qs = await FirebaseFirestore.instance
-            .collection('venues')
-            .where('venueId', isEqualTo: venueId)
-            .limit(1)
-            .get();
-
-        if (qs.docs.isNotEmpty) {
-          venueData = qs.docs.first.data();
-          debugPrint('✅ Venue found by venueId field: $venueId');
-        }
-      }
 
       if (venueData == null) {
         debugPrint('❌ Venue NOT found for venueId="$venueId"');

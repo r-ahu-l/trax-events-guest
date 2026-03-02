@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_menu_selection_view_page.dart';
 import 'package:trax_guest_portal/models/event.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
@@ -378,13 +377,8 @@ class GuestSessionController extends GetxController {
         return;
       }
 
-      // ✅ read invitation doc (public)
-      final invSnap = await FirebaseFirestore.instance
-          .collection('invitations')
-          .doc(invId)
-          .get();
-
-      final inv = invSnap.data() ?? {};
+      final inv = await _firestoreServices.getInvitationById(invId) ??
+          <String, dynamic>{};
       final companions = (inv['companions'] as List?) ?? const [];
 
       final List<GuestModel> list = [];
@@ -476,77 +470,6 @@ class GuestSessionController extends GetxController {
 
   /// 🆕 Get count of companions (excluding main guest)
   int get companionCount => groupGuests.where((g) => g.isCompanion).length;
-
-  /// 🆕 Load invitation configuration from Firestore
-  /// Fetches isInvitingCompanionsByEmail to determine if companion editing is allowed
-  // Future<void> _loadInvitationConfig() async {
-  //   try {
-  //     final eventId = event.value?.eventId;
-  //     final guestId = guest.value?.guestId;
-
-  //     if (eventId == null || guestId == null) {
-  //       print('⚠️ Cannot load invitation config: missing eventId or guestId');
-  //       return;
-  //     }
-
-  //     print('📋 Loading invitation configuration...');
-
-  //     // Find the main guest's invitation (the one who received the original invite)
-  //     // If current guest is a companion, find their parent guest's invitation
-  //     final mainGuestId =
-  //         guest.value?.isCompanion == true ? await _findMainGuestId() : guestId;
-
-  //     if (mainGuestId == null) {
-  //       print('⚠️ Could not find main guest ID');
-  //       return;
-  //     }
-
-  //     // Query invitations collection
-  //     final invitationSnapshot = await FirebaseFirestore.instance
-  //         .collection('invitations')
-  //         .where('eventId', isEqualTo: eventId)
-  //         .where('guestId', isEqualTo: mainGuestId)
-  //         .limit(1)
-  //         .get();
-
-  //     if (invitationSnapshot.docs.isEmpty) {
-  //       print('⚠️ No invitation found for main guest');
-  //       return;
-  //     }
-
-  //     final invitationData = invitationSnapshot.docs.first.data();
-  //     isInvitingCompanionsByEmail.value =
-  //         invitationData['isInvitingCompanionsByEmail'] as bool?;
-
-  //     print(
-  //         '✅ Invitation config loaded: isInvitingCompanionsByEmail = ${isInvitingCompanionsByEmail.value}');
-  //   } catch (e) {
-  //     print('❌ Error loading invitation config: $e');
-  //   }
-  // }
-
-  // /// 🆕 Find the main guest ID from the group
-  // /// Returns the guestId of the non-companion guest in the group
-  // Future<String?> _findMainGuestId() async {
-  //   try {
-  //     final groupId = guest.value?.groupId;
-  //     if (groupId == null) return null;
-
-  //     final mainGuestSnapshot = await FirebaseFirestore.instance
-  //         .collection('guests')
-  //         .where('groupId', isEqualTo: groupId)
-  //         .where('isCompanion', isEqualTo: false)
-  //         .limit(1)
-  //         .get();
-
-  //     if (mainGuestSnapshot.docs.isEmpty) return null;
-
-  //     return mainGuestSnapshot.docs.first.data()['guestId'] as String?;
-  //   } catch (e) {
-  //     print('❌ Error finding main guest: $e');
-  //     return null;
-  //   }
-  // }
 
   /// 🆕 Check if the main guest can edit companion responses
   /// Returns true if companions were NOT invited by email (main guest fills responses)

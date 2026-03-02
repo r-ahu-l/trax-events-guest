@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
@@ -117,30 +116,6 @@ class MenuSelectionController extends GetxController {
 
     _dropInvalidSelections();
   }
-
-  // Future<void> setDietPreference({
-  //   required DietPreference pref,
-  //   required String invitationId,
-  //   required int? companionIdx,
-  //   bool persist = true,
-  // }) async {
-  //   dietPref.value = pref;
-
-  //   vegFilter.value =
-  //       (pref == DietPreference.both) ? null : (pref == DietPreference.veg);
-
-  //   _dropInvalidSelections();
-
-  //   // if (!persist) return;
-
-  //   // await FirebaseFirestore.instance
-  //   //     .collection('invitations')
-  //   //     .doc(invitationId)
-  //   //     .update({
-  //   //   'dietPreferenceByPerson.${_personKey(companionIdx)}': pref.dbValue,
-  //   //   'modifiedAt': FieldValue.serverTimestamp(),
-  //   // });
-  // }
 
   // ---------------------------------------------------------------------------
   // Computed Properties

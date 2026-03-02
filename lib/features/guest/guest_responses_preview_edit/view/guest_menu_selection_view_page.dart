@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,12 +9,27 @@ import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/wi
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_selection_response_view.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 
 // keep your existing imports/constants:
 // gfBackground, kGfPurple, kBorder, kAccent, kTextDark, kTextBody, AppRoute, etc.
 
-class GuestMenuSelectionViewPage extends StatelessWidget {
+class GuestMenuSelectionViewPage extends StatefulWidget {
   const GuestMenuSelectionViewPage({super.key});
+
+  @override
+  State<GuestMenuSelectionViewPage> createState() =>
+      _GuestMenuSelectionViewPageState();
+}
+
+class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage> {
+  final ScrollController _pageCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   OrganisationPublicSettingsController ensureOrgPublicSettings(String orgId) {
     final id = orgId.trim();
@@ -45,8 +59,10 @@ class GuestMenuSelectionViewPage extends StatelessWidget {
       children: [
         const Positioned.fill(child: ColoredBox(color: gfBackground)),
         Scrollbar(
+          controller: _pageCtrl,
           thumbVisibility: true,
           child: SingleChildScrollView(
+            controller: _pageCtrl,
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.symmetric(
                 horizontal: outerHPad, vertical: outerVPad),
@@ -489,7 +505,8 @@ class OrganisationPublicSettingsController extends GetxController {
   OrganisationPublicSettingsController(this.orgId);
 
   final RxBool showMenuItemPrices = true.obs; // default = show
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sub;
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
+  Timer? _poller;
 
   @override
   void onInit() {
@@ -497,22 +514,31 @@ class OrganisationPublicSettingsController extends GetxController {
     final id = orgId.trim();
     if (id.isEmpty) return;
 
-    _sub = FirebaseFirestore.instance
-        .collection('orgPublicSettings')
-        .doc(id)
-        .snapshots()
-        .listen((snap) {
-      final data = snap.data() ?? {};
-      showMenuItemPrices.value = (data['showMenuItemPrices'] as bool?) ?? true;
-    }, onError: (e) {
-      // keep default true if error
-      print('OrgPublicSettings stream error: $e');
-    });
+    _loadSettings();
+    _poller = Timer.periodic(
+      const Duration(seconds: 6),
+      (_) => _loadSettings(),
+    );
+  }
+
+  Future<void> _loadSettings() async {
+    try {
+      final response = await _cloud.callBackendAction(
+        'getOrgPublicSettings',
+        payload: <String, dynamic>{'orgId': orgId.trim()},
+      );
+      final settings = response['settings'];
+      if (settings is Map) {
+        showMenuItemPrices.value = settings['showMenuItemPrices'] != false;
+      }
+    } catch (e) {
+      print('OrgPublicSettings fetch error: $e');
+    }
   }
 
   @override
   void onClose() {
-    _sub?.cancel();
+    _poller?.cancel();
     super.onClose();
   }
 }

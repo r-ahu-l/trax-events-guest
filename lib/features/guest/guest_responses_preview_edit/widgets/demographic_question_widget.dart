@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/host_questions.dart';
 import 'package:trax_guest_portal/models/host_questions_option.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
 import 'package:trax_guest_portal/theme/styled_app_text.dart';
 
@@ -27,6 +28,7 @@ class _DemographicQuestionWidgetState extends State<DemographicQuestionWidget> {
   bool _isLoadingOptions = false;
   final Map<String, TextEditingController> _freeTextControllers = {};
   late TextEditingController _textController;
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
 
   @override
   void initState() {
@@ -53,16 +55,39 @@ class _DemographicQuestionWidgetState extends State<DemographicQuestionWidget> {
     setState(() => _isLoadingOptions = true);
 
     try {
-      final optionsSnapshot = await FirebaseFirestore.instance
-          .collection('demographicQuestionOptions')
-          .where('questionId', isEqualTo: widget.question.questionId)
-          .where('isDisabled', isEqualTo: false)
-          .orderBy('displayOrder')
-          .get();
+      final response = await _cloud.callBackendAction(
+        'getDemographicOptions',
+        payload: <String, dynamic>{
+          'questionIds': <String>[widget.question.questionId],
+        },
+      );
+
+      final optionsByQuestion = response['optionsByQuestionId'];
+      final rawOptions = optionsByQuestion is Map
+          ? (optionsByQuestion[widget.question.questionId] as List? ??
+              const [])
+          : const [];
 
       setState(() {
-        _options = optionsSnapshot.docs
-            .map((doc) => DemographicQuestionOption.fromDoc(doc))
+        _options = rawOptions
+            .whereType<Map>()
+            .map((entry) {
+              final data = Map<String, dynamic>.from(entry);
+              return DemographicQuestionOption(
+                id: (data['id'] ?? '').toString(),
+                questionId:
+                    (data['questionId'] ?? widget.question.questionId)
+                        .toString(),
+                label: (data['label'] ?? '').toString(),
+                value: (data['value'] ?? '').toString(),
+                optionType: (data['optionType'] ?? 'choice').toString(),
+                requiresFreeText: data['requiresFreeText'] == true,
+                isDisabled: data['isDisabled'] == true,
+                displayOrder: (data['displayOrder'] is num)
+                    ? (data['displayOrder'] as num).toInt()
+                    : int.tryParse('${data['displayOrder']}') ?? 0,
+              );
+            })
             .toList();
       });
     } catch (e) {

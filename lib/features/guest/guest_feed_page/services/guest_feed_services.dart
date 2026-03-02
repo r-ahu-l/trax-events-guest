@@ -1,300 +1,203 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+
+import 'package:get/get.dart';
 import 'package:trax_guest_portal/models/message.dart';
+import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 import 'package:uuid/uuid.dart';
 
-/// Service layer responsible for chat/feed communication with Firestore.
-/// 
-/// Architecture principles:
-/// - Receives fully constructed Message models
-/// - No business logic (belongs to controller)
-/// - Only handles persistence and real-time data transport
-/// - No UI logic or local state
-/// - Designed for future scalability and migration
 class GuestFeedServices {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final CloudFunctionsService _cloud = Get.find<CloudFunctionsService>();
   final Uuid _uuid = const Uuid();
 
-  /// Creates a new message in Firestore.
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [message]: Fully constructed Message model
-  /// 
-  /// Returns:
-  /// - The created Message with generated messageId
-  /// 
-  /// Responsibilities:
-  /// - Generates UUID v4 for messageId and document ID
-  /// - Persists under: events/{eventId}/messages/{messageId}
-  /// - Relies on Firestore server timestamps
-  /// 
-  /// Throws:
-  /// - [FirebaseException] if the operation fails
   Future<Message> createMessage({
     required String eventId,
     required Message message,
   }) async {
-    try {
-      // Generate UUID v4
-      final messageId = _uuid.v4();
+    final messageId = _uuid.v4();
+    final messageWithId = message.copyWith(messageId: messageId);
 
-      // Create message with generated ID
-      final messageWithId = message.copyWith(messageId: messageId);
+    final res = await _cloud.callBackendAction(
+      'createMessage',
+      payload: <String, dynamic>{
+        'eventId': eventId,
+        'message': <String, dynamic>{
+          'messageId': messageWithId.messageId,
+          'userId': messageWithId.userId,
+          'userName': messageWithId.userName,
+          'userPhoto': messageWithId.userPhoto,
+          'text': messageWithId.text,
+          'attachments':
+              messageWithId.attachments.map((e) => e.toJson()).toList(),
+          'isDisabled': messageWithId.isDisabled,
+          'isHost': messageWithId.isHost,
+        },
+      },
+    );
 
-      // Persist to Firestore using toFirestore() for server timestamps
-      await _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .doc(messageId)
-          .set(messageWithId.toFirestore());
-
-      return messageWithId;
-    } on FirebaseException catch (e) {
-      print('Firestore error creating message: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error creating message: $e');
-      rethrow;
-    }
+    final raw = res['message'];
+    if (raw is! Map) return messageWithId;
+    return _messageFromMap(Map<String, dynamic>.from(raw));
   }
 
-  /// Provides a real-time stream of messages for an event.
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [limit]: Maximum number of messages to retrieve (default: 20)
-  /// 
-  /// Returns:
-  /// - Stream<List<Message>> with real-time updates
-  /// 
-  /// Behavior:
-  /// - Uses Firestore real-time listener
-  /// - Orders by createdAt descending (newest first)
-  /// - Maps documents using Message.fromFirestore()
-  /// - Automatically updates when new messages arrive
   Stream<List<Message>> getMessagesStream({
     required String eventId,
     int limit = 20,
+    Duration pollInterval = const Duration(seconds: 3),
   }) {
-    try {
-      return _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .where('isDisabled', isEqualTo: false)
-          .orderBy('createdAt', descending: true)
-          .limit(limit)
-          .snapshots()
-          .map((snapshot) {
-        return snapshot.docs
-            .map((doc) => Message.fromFirestore(doc))
-            .toList();
-      });
-    } catch (e) {
-      print('Error setting up messages stream: $e');
-      rethrow;
-    }
+    return Stream<List<Message>>.periodic(
+      pollInterval,
+      (_) => const <Message>[],
+    )
+        .startWith(const <Message>[])
+        .asyncMap((_) async {
+      final res = await _cloud.callBackendAction(
+        'getMessages',
+        payload: <String, dynamic>{
+          'eventId': eventId,
+          'limit': limit,
+        },
+      );
+
+      final raw = res['messages'];
+      if (raw is! List) return <Message>[];
+
+      return raw
+          .whereType<Map>()
+          .map((e) => _messageFromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    });
   }
 
-  /// Loads older messages using cursor-based pagination.
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [lastDocument]: The last document from previous query (cursor)
-  /// - [limit]: Number of messages to load (default: 20)
-  /// 
-  /// Returns:
-  /// - Future<List<Message>> containing older messages
-  /// 
-  /// Rules:
-  /// - Uses cursor-based pagination with startAfter
-  /// - No index-based ranges
-  /// - No real-time listener (one-time fetch)
-  /// - Orders by createdAt descending
-  /// 
-  /// Throws:
-  /// - [FirebaseException] if the operation fails
   Future<List<Message>> loadOlderMessages({
     required String eventId,
-    required DocumentSnapshot lastDocument,
+    required DateTime cursor,
     int limit = 20,
   }) async {
-    try {
-      final querySnapshot = await _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .where('isDisabled', isEqualTo: false)
-          .orderBy('createdAt', descending: true)
-          .startAfterDocument(lastDocument)
-          .limit(limit)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'getMessages',
+      payload: <String, dynamic>{
+        'eventId': eventId,
+        'limit': limit,
+        'cursorMillis': cursor.millisecondsSinceEpoch,
+      },
+    );
 
-      return querySnapshot.docs
-          .map((doc) => Message.fromFirestore(doc))
-          .toList();
-    } on FirebaseException catch (e) {
-      print('Firestore error loading older messages: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error loading older messages: $e');
-      rethrow;
-    }
+    final raw = res['messages'];
+    if (raw is! List) return <Message>[];
+
+    return raw
+        .whereType<Map>()
+        .map((e) => _messageFromMap(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
-  /// Updates an existing message in Firestore.
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [message]: Message model with updated fields
-  /// 
-  /// Responsibilities:
-  /// - Updates text and attachments
-  /// - Updates modifiedAt using server timestamp
-  /// 
-  /// Throws:
-  /// - [FirebaseException] if the operation fails
-  /// - [Exception] if messageId is null
   Future<void> updateMessage({
     required String eventId,
     required Message message,
   }) async {
-    if (message.messageId == null) {
+    if (message.messageId == null || message.messageId!.isEmpty) {
       throw Exception('Cannot update message without messageId');
     }
 
-    try {
-      final updateData = {
+    await _cloud.callBackendAction(
+      'updateMessage',
+      payload: <String, dynamic>{
+        'eventId': eventId,
+        'messageId': message.messageId,
         'text': message.text,
         'attachments': message.attachments.map((e) => e.toJson()).toList(),
-        'modifiedAt': FieldValue.serverTimestamp(),
-      };
-
-      await _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .doc(message.messageId)
-          .update(updateData);
-    } on FirebaseException catch (e) {
-      print('Firestore error updating message: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error updating message: $e');
-      rethrow;
-    }
+      },
+    );
   }
 
-  /// Soft deletes a message by setting isDisabled = true.
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [messageId]: The message identifier
-  /// 
-  /// Responsibilities:
-  /// - Sets isDisabled = true
-  /// - Updates modifiedAt using server timestamp
-  /// - Does not physically delete the document
-  /// 
-  /// Throws:
-  /// - [FirebaseException] if the operation fails
   Future<void> softDeleteMessage({
     required String eventId,
     required String messageId,
   }) async {
-    try {
-      await _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .doc(messageId)
-          .update({
-        'isDisabled': true,
-        'modifiedAt': FieldValue.serverTimestamp(),
-      });
-    } on FirebaseException catch (e) {
-      print('Firestore error soft deleting message: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error soft deleting message: $e');
-      rethrow;
-    }
+    await _cloud.callBackendAction(
+      'softDeleteMessage',
+      payload: <String, dynamic>{
+        'eventId': eventId,
+        'messageId': messageId,
+      },
+    );
   }
 
-  /// Gets a single message by ID (one-time fetch).
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [messageId]: The message identifier
-  /// 
-  /// Returns:
-  /// - Message if found
-  /// 
-  /// Throws:
-  /// - [Exception] if message not found
-  /// - [FirebaseException] if the operation fails
   Future<Message> getMessageById({
     required String eventId,
     required String messageId,
   }) async {
-    try {
-      final docSnapshot = await _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .doc(messageId)
-          .get();
+    final res = await _cloud.callBackendAction(
+      'getMessageById',
+      payload: <String, dynamic>{
+        'eventId': eventId,
+        'messageId': messageId,
+      },
+    );
 
-      if (!docSnapshot.exists) {
-        throw Exception('Message not found: $messageId');
-      }
-
-      return Message.fromFirestore(docSnapshot);
-    } on FirebaseException catch (e) {
-      print('Firestore error getting message: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error getting message: $e');
-      rethrow;
+    final raw = res['message'];
+    if (raw is! Map) {
+      throw Exception('Message not found: $messageId');
     }
+
+    return _messageFromMap(Map<String, dynamic>.from(raw));
   }
 
-  /// Gets the Firestore document for a message (used for pagination cursor).
-  /// 
-  /// Parameters:
-  /// - [eventId]: The event identifier
-  /// - [messageId]: The message identifier
-  /// 
-  /// Returns:
-  /// - DocumentSnapshot for use with loadOlderMessages
-  /// 
-  /// Throws:
-  /// - [Exception] if message not found
-  /// - [FirebaseException] if the operation fails
-  Future<DocumentSnapshot> getMessageDocument({
-    required String eventId,
-    required String messageId,
-  }) async {
-    try {
-      final docSnapshot = await _db
-          .collection('events')
-          .doc(eventId)
-          .collection('messages')
-          .doc(messageId)
-          .get();
-
-      if (!docSnapshot.exists) {
-        throw Exception('Message document not found: $messageId');
+  Message _messageFromMap(Map<String, dynamic> data) {
+    DateTime? parseTimestamp(dynamic value) {
+      if (value == null) return null;
+      if (value is DateTime) return value;
+      if (value is num) {
+        return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true)
+            .toLocal();
       }
-
-      return docSnapshot;
-    } on FirebaseException catch (e) {
-      print('Firestore error getting message document: ${e.message}');
-      rethrow;
-    } catch (e) {
-      print('Unknown error getting message document: $e');
-      rethrow;
+      if (value is String) {
+        final raw = value.trim();
+        if (raw.isEmpty) return null;
+        final asNum = int.tryParse(raw);
+        if (asNum != null) {
+          return DateTime.fromMillisecondsSinceEpoch(asNum, isUtc: true)
+              .toLocal();
+        }
+        return DateTime.tryParse(raw)?.toLocal();
+      }
+      if (value is Map) {
+        final sec = value['seconds'] ?? value['_seconds'];
+        if (sec is num) {
+          final nanos = value['nanoseconds'] ?? value['_nanoseconds'] ?? 0;
+          final millis = sec.toInt() * 1000 +
+              ((nanos is num ? nanos.toInt() : 0) ~/ 1000000);
+          return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+              .toLocal();
+        }
+      }
+      return null;
     }
+
+    final attachmentsRaw = (data['attachments'] as List?) ?? const [];
+    final attachments = attachmentsRaw
+        .whereType<Map>()
+        .map((e) => MessageAttachment.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+
+    return Message(
+      messageId: (data['messageId'] ?? data['id'])?.toString(),
+      userId: (data['userId'] ?? '').toString(),
+      userName: (data['userName'] ?? '').toString(),
+      userPhoto: data['userPhoto']?.toString(),
+      text: (data['text'] ?? '').toString(),
+      createdAt: parseTimestamp(data['createdAt']),
+      modifiedAt: parseTimestamp(data['modifiedAt']),
+      attachments: attachments,
+      isDisabled: data['isDisabled'] == true,
+      isHost: data['isHost'] == true,
+    );
+  }
+}
+
+extension _StreamStartWith<T> on Stream<T> {
+  Stream<T> startWith(T value) async* {
+    yield value;
+    yield* this;
   }
 }
