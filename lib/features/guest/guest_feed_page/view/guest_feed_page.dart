@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/features/guest/guest_feed_page/controller/guest_feed_controller.dart';
-import 'package:trax_guest_portal/features/guest/guest_feed_page/widgets/feed_header.dart';
 import 'package:trax_guest_portal/features/guest/guest_feed_page/widgets/message_input_bar.dart';
 import 'package:trax_guest_portal/features/guest/guest_feed_page/widgets/message_list_widget.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
 import 'package:trax_guest_portal/helper/screen_size.dart';
+import 'package:trax_guest_portal/theme/app_colors.dart';
 
 /// Guest Feed Page - Displays event feed/comments
 ///
@@ -54,8 +55,8 @@ class GuestFeedPage extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-            child: _buildResponsiveContent(
-                context, controller, isPhone, isTablet),
+            child:
+                _buildResponsiveContent(context, controller, isPhone, isTablet),
           ),
         ),
         // Message input bar with spacing
@@ -73,25 +74,12 @@ class GuestFeedPage extends StatelessWidget {
     bool isPhone,
     bool isTablet,
   ) {
-    final header = Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Color(0xFFE5E7EB),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: FeedHeader(
-        eventName: eventName,
-      ),
+    final header = GuestPortalBanner(
+      isPhone: isPhone,
+      title: eventName ?? 'Event Discussion',
+      subtitle: 'Share your thoughts and connect with others',
+      chipLabel: 'Live Feed',
+      chipIcon: Icons.forum_rounded,
     );
 
     // For desktop/tablet, center the header with max width
@@ -135,12 +123,12 @@ class GuestFeedPage extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: Color(0xFFE5E7EB),
+          color: const Color(0xFFE5E7EB),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: AppColors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -184,12 +172,12 @@ class GuestFeedPage extends StatelessWidget {
         color: Colors.white, // White background to match other sections
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: Color(0xFFE5E7EB),
+          color: const Color(0xFFE5E7EB),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: AppColors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),

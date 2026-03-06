@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_responses_preview_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographics_response_view.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
+import 'package:trax_guest_portal/theme/app_colors.dart';
 
 /// Guest Demographics View Page
 /// Shows demographics responses with option to edit
@@ -34,7 +36,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
 
     return Stack(
       children: [
-        // Purple background
+        // Page background
         const Positioned.fill(child: ColoredBox(color: gfBackground)),
 
         // Main scroll view
@@ -63,46 +65,50 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
                       ),
                       child: Obx(() {
                         if (controller.isLoading.value) {
-                          return const Center(
+                          return Center(
                             child: Padding(
                               padding: EdgeInsets.all(60.0),
                               child: CircularProgressIndicator(
                                 strokeWidth: 3,
-                                color: kGfPurple,
+                                color: AppColors.primaryAccent,
                               ),
                             ),
                           );
                         }
 
-                        final demographicsResponse = controller.demographicsResponse;
+                        final demographicsResponse =
+                            controller.demographicsResponse;
 
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Title
-                            Text(
-                              'Demographics',
-                              style: GoogleFonts.poppins(
-                                fontSize: isPhone ? 26 : 32,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                              ),
+                            GuestPortalBanner(
+                              isPhone: isPhone,
+                              title: 'Demographics',
+                              subtitle:
+                                  'Review your submitted profile information and update if needed.',
+                              chipLabel: 'Guest Profile',
+                              chipIcon: Icons.badge_outlined,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
 
                             // Header card with status and edit button
-                            _buildHeaderCard(context, controller, demographicsResponse != null, isPhone),
+                            _buildHeaderCard(context, controller,
+                                demographicsResponse != null, isPhone),
                             const SizedBox(height: 14),
 
                             // Companion Selector (show only if there are companions AND main guest can edit)
-                            if (controller.hasCompanions && controller.canEditCompanionResponses) ...[
-                              _buildCompanionSelectorCard(context, controller, isPhone),
+                            if (controller.hasCompanions &&
+                                controller.canEditCompanionResponses) ...[
+                              _buildCompanionSelectorCard(
+                                  context, controller, isPhone),
                               const SizedBox(height: 14),
                             ],
 
                             // Responses section
                             if (demographicsResponse != null)
-                              _buildResponsesSection(context, demographicsResponse, isPhone)
+                              _buildResponsesSection(
+                                  context, demographicsResponse, isPhone)
                             else
                               _buildEmptyState(context, isPhone),
                           ],
@@ -130,10 +136,10 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -146,13 +152,15 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: hasResponses
-                  ? Colors.green.withOpacity(0.1)
-                  : kGfPurple.withOpacity(0.1),
+                  ? Colors.green.withValues(alpha: 0.1)
+                  : AppColors.primaryAccent.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              hasResponses ? Icons.check_circle : Icons.question_answer_outlined,
-              color: hasResponses ? Colors.green[700] : kGfPurple,
+              hasResponses
+                  ? Icons.check_circle
+                  : Icons.question_answer_outlined,
+              color: hasResponses ? Colors.green[700] : AppColors.primaryAccent,
               size: 24,
             ),
           ),
@@ -166,7 +174,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
                   style: GoogleFonts.poppins(
                     fontSize: isPhone ? 16 : 18,
                     fontWeight: FontWeight.w600,
-                    color: kTextDark,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -176,7 +184,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
                       : 'Click Edit to submit your demographic information',
                   style: GoogleFonts.poppins(
                     fontSize: isPhone ? 13 : 14,
-                    color: kTextBody,
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -194,7 +202,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: kGfPurple,
+              backgroundColor: AppColors.primaryAccent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
@@ -218,10 +226,10 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -236,12 +244,12 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: kGfPurple.withOpacity(0.1),
+                  color: AppColors.primaryAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.people,
-                  color: kGfPurple,
+                  color: AppColors.primaryAccent,
                   size: 24,
                 ),
               ),
@@ -251,47 +259,50 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
                 style: GoogleFonts.poppins(
                   fontSize: isPhone ? 16 : 18,
                   fontWeight: FontWeight.w600,
-                  color: kTextDark,
+                  color: AppColors.primary,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Obx(() => Container(
-            decoration: BoxDecoration(
-              color: gfBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kBorder, width: 1.5),
-            ),
-            child: DropdownButtonFormField<String>(
-              value: controller.selectedGuestId.value,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                prefixIcon: Icon(Icons.person_outline, color: kGfPurple),
-              ),
-              dropdownColor: Colors.white,
-              icon: Icon(Icons.arrow_drop_down, color: kGfPurple),
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                color: kTextDark,
-              ),
-              items: controller.allGuests.map((guest) {
-                final label = guest.isCompanion
-                    ? '${guest.name} (Companion)'
-                    : '${guest.name} (Main Guest)';
-                return DropdownMenuItem(
-                  value: guest.guestId,
-                  child: Text(label),
-                );
-              }).toList(),
-              onChanged: (guestId) {
-                if (guestId != null) {
-                  controller.selectGuest(guestId);
-                }
-              },
-            ),
-          )),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.borderSubtle, width: 1.5),
+                ),
+                child: DropdownButtonFormField<String>(
+                  initialValue: controller.selectedGuestId.value,
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    prefixIcon: Icon(Icons.person_outline,
+                        color: AppColors.primaryAccent),
+                  ),
+                  dropdownColor: Colors.white,
+                  icon: Icon(Icons.arrow_drop_down,
+                      color: AppColors.primaryAccent),
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    color: AppColors.primary,
+                  ),
+                  items: controller.allGuests.map((guest) {
+                    final label = guest.isCompanion
+                        ? '${guest.name} (Companion)'
+                        : '${guest.name} (Main Guest)';
+                    return DropdownMenuItem(
+                      value: guest.guestId,
+                      child: Text(label),
+                    );
+                  }).toList(),
+                  onChanged: (guestId) {
+                    if (guestId != null) {
+                      controller.selectGuest(guestId);
+                    }
+                  },
+                ),
+              )),
         ],
       ),
     );
@@ -307,10 +318,10 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -325,12 +336,12 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: kAccent.withOpacity(0.1),
+                  color: AppColors.primaryAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.list_alt,
-                  color: kAccent,
+                  color: AppColors.primaryAccent,
                   size: 24,
                 ),
               ),
@@ -340,7 +351,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
                 style: GoogleFonts.poppins(
                   fontSize: isPhone ? 16 : 18,
                   fontWeight: FontWeight.w600,
-                  color: kTextDark,
+                  color: AppColors.primary,
                 ),
               ),
             ],
@@ -358,10 +369,10 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -373,13 +384,13 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: kGfPurple.withOpacity(0.1),
+              color: AppColors.primaryAccent.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.question_answer_outlined,
               size: 48,
-              color: kGfPurple,
+              color: AppColors.primaryAccent,
             ),
           ),
           const SizedBox(height: 20),
@@ -388,7 +399,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
             style: GoogleFonts.poppins(
               fontSize: isPhone ? 18 : 20,
               fontWeight: FontWeight.w600,
-              color: kTextDark,
+              color: AppColors.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -397,7 +408,7 @@ class _GuestDemographicsViewPageState extends State<GuestDemographicsViewPage> {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: isPhone ? 14 : 15,
-              color: kTextBody,
+              color: AppColors.secondary,
               height: 1.5,
             ),
           ),

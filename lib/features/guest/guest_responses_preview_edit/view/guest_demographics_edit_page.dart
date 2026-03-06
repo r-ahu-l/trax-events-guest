@@ -6,6 +6,8 @@ import 'package:trax_guest_portal/controller/global_controllers/snackbar_message
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_demographics_edit_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_question_card.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
+import 'package:trax_guest_portal/theme/app_colors.dart';
 
 /// Page for editing demographic responses (Guest Portal)
 /// UI matches the Traxx demographics page for consistency
@@ -82,7 +84,7 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
 
     return Stack(
       children: [
-        // Purple background
+        // Page background
         const Positioned.fill(child: ColoredBox(color: gfBackground)),
 
         // Main scroll view
@@ -111,12 +113,12 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                       ),
                       child: Obx(() {
                         if (controller.isLoading.value) {
-                          return const Center(
+                          return Center(
                             child: Padding(
                               padding: EdgeInsets.all(60.0),
                               child: CircularProgressIndicator(
                                 strokeWidth: 3,
-                                color: kGfPurple,
+                                color: AppColors.primaryAccent,
                               ),
                             ),
                           );
@@ -130,7 +132,7 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                                 'No demographic questions found',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16,
-                                  color: kTextBody,
+                                  color: AppColors.secondary,
                                 ),
                               ),
                             ),
@@ -140,16 +142,15 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Title
-                            Text(
-                              'Demographics',
-                              style: GoogleFonts.poppins(
-                                fontSize: isPhone ? 26 : 32,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                              ),
+                            GuestPortalBanner(
+                              isPhone: isPhone,
+                              title: 'Demographics',
+                              subtitle:
+                                  'Update your profile details for this invitation.',
+                              chipLabel: 'Edit Responses',
+                              chipIcon: Icons.edit_note_rounded,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
 
                             // Info card
                             _buildInfoCard(),
@@ -250,11 +251,11 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
           if (!controller.isSaving.value) return const SizedBox.shrink();
           return Positioned.fill(
             child: Container(
-              color: gfBackground.withOpacity(0.35),
-              child: const Center(
+              color: AppColors.surfaceCard.withValues(alpha: 0.35),
+              child: Center(
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: kGfPurple,
+                  color: AppColors.primaryAccent,
                 ),
               ),
             ),
@@ -268,19 +269,21 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
     return Card(
       color: Colors.white,
       elevation: 3,
-      shadowColor: Colors.black.withOpacity(0.08),
+      shadowColor: AppColors.black.withValues(alpha: 0.08),
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: kBorder),
+        side: BorderSide(color: AppColors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             height: 6,
-            decoration: const BoxDecoration(
-              color: kGfPurple,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.primary, AppColors.primaryAccent],
+              ),
               borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
             ),
           ),
@@ -294,7 +297,7 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                   style: GoogleFonts.poppins(
                     fontSize: 26,
                     fontWeight: FontWeight.w600,
-                    color: kTextDark,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -303,7 +306,7 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: kTextBody,
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -325,13 +328,13 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                     controller.isSaving.value ? null : () => context.pop(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: kTextBody,
+                  foregroundColor: AppColors.secondary,
                   elevation: 2,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
-                    side: const BorderSide(color: kBorder),
+                    side: BorderSide(color: AppColors.borderSubtle),
                   ),
                   textStyle: GoogleFonts.poppins(
                     fontSize: 14,
@@ -362,7 +365,7 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                         }
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: kGfPurple,
+                  backgroundColor: AppColors.primaryAccent,
                   foregroundColor: Colors.white,
                   elevation: 2,
                   padding:

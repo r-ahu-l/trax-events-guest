@@ -6,13 +6,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_responses_preview_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_selection_response_view.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/services/cloud_functions_services.dart';
-
-// keep your existing imports/constants:
-// gfBackground, kGfPurple, kBorder, kAccent, kTextDark, kTextBody, AppRoute, etc.
+import 'package:trax_guest_portal/theme/app_colors.dart';
 
 class GuestMenuSelectionViewPage extends StatefulWidget {
   const GuestMenuSelectionViewPage({super.key});
@@ -22,7 +21,8 @@ class GuestMenuSelectionViewPage extends StatefulWidget {
       _GuestMenuSelectionViewPageState();
 }
 
-class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage> {
+class _GuestMenuSelectionViewPageState
+    extends State<GuestMenuSelectionViewPage> {
   final ScrollController _pageCtrl = ScrollController();
 
   @override
@@ -83,18 +83,18 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                       ),
                       child: Obx(() {
                         if (controller.isLoading.value) {
-                          return const Center(
+                          return Center(
                             child: Padding(
                               padding: EdgeInsets.all(60.0),
                               child: CircularProgressIndicator(
                                 strokeWidth: 3,
-                                color: kGfPurple,
+                                color: AppColors.primaryAccent,
                               ),
                             ),
                           );
                         }
 
-                        // ✅ Ensure the guest public settings controller is registered
+                        // Ensure the guest public settings controller is registered
                         // once we know the event orgId.
                         final orgId =
                             (controller.event?.organisationId ?? '').trim();
@@ -121,26 +121,21 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                         final showPrices =
                             settingsCtrl?.showMenuItemPrices.value ?? true;
 
-                        // ✅ Real-time show/hide prices (same pattern as host)
-                        // final showPrices = ensureOrgPublicSettings(orgId)
-                        //     .showMenuItemPrices
-                        //     .value;
-
                         final menuSelectionResponse =
                             controller.menuSelectionResponse;
 
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Menu Selection',
-                              style: GoogleFonts.poppins(
-                                fontSize: isPhone ? 26 : 32,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                              ),
+                            GuestPortalBanner(
+                              isPhone: isPhone,
+                              title: 'Menu Selection',
+                              subtitle:
+                                  'Review your saved menu choices and make updates when needed.',
+                              chipLabel: 'Guest Menu',
+                              chipIcon: Icons.restaurant_menu_outlined,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                             _buildHeaderCard(
                               context,
                               controller,
@@ -187,10 +182,10 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -203,15 +198,15 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: hasResponses
-                  ? Colors.green.withOpacity(0.1)
-                  : kGfPurple.withOpacity(0.1),
+                  ? Colors.green.withValues(alpha: 0.1)
+                  : AppColors.primaryAccent.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               hasResponses
                   ? Icons.check_circle
                   : Icons.restaurant_menu_outlined,
-              color: hasResponses ? Colors.green[700] : kGfPurple,
+              color: hasResponses ? Colors.green[700] : AppColors.primaryAccent,
               size: 24,
             ),
           ),
@@ -225,7 +220,7 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                   style: GoogleFonts.poppins(
                     fontSize: isPhone ? 16 : 18,
                     fontWeight: FontWeight.w600,
-                    color: kTextDark,
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -235,7 +230,7 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                       : 'Click Edit to select your menu preferences',
                   style: GoogleFonts.poppins(
                     fontSize: isPhone ? 13 : 14,
-                    color: kTextBody,
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -253,7 +248,7 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: kGfPurple,
+              backgroundColor: AppColors.primaryAccent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
@@ -280,10 +275,10 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -298,12 +293,12 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: kGfPurple.withOpacity(0.1),
+                  color: AppColors.primaryAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.people,
-                  color: kGfPurple,
+                  color: AppColors.primaryAccent,
                   size: 24,
                 ),
               ),
@@ -313,7 +308,7 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                 style: GoogleFonts.poppins(
                   fontSize: isPhone ? 16 : 18,
                   fontWeight: FontWeight.w600,
-                  color: kTextDark,
+                  color: AppColors.primary,
                 ),
               ),
             ],
@@ -339,22 +334,25 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
 
             return Container(
               decoration: BoxDecoration(
-                color: gfBackground,
+                color: AppColors.surfaceCard,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: kBorder, width: 1.5),
+                border: Border.all(color: AppColors.borderSubtle, width: 1.5),
               ),
               child: DropdownButtonFormField<String>(
-                value: safeValue, // ✅ MUST match exactly one item
+                initialValue: safeValue,
                 isExpanded: true,
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  prefixIcon: Icon(Icons.person_outline, color: kGfPurple),
+                  prefixIcon: Icon(Icons.person_outline,
+                      color: AppColors.primaryAccent),
                 ),
                 dropdownColor: Colors.white,
-                icon: Icon(Icons.arrow_drop_down, color: kGfPurple),
-                style: GoogleFonts.poppins(fontSize: 15, color: kTextDark),
+                icon:
+                    Icon(Icons.arrow_drop_down, color: AppColors.primaryAccent),
+                style:
+                    GoogleFonts.poppins(fontSize: 15, color: AppColors.primary),
                 items: guests
                     .map((g) {
                       final id = effectiveId(g);
@@ -372,8 +370,9 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                     .whereType<DropdownMenuItem<String>>()
                     .toList(),
                 onChanged: (id) {
-                  if (id != null)
-                    controller.selectGuest(id); // ✅ expects effective id
+                  if (id != null) {
+                    controller.selectGuest(id);
+                  }
                 },
               ),
             );
@@ -393,10 +392,10 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -411,12 +410,12 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: kAccent.withOpacity(0.1),
+                  color: AppColors.primaryAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.restaurant_menu,
-                  color: kAccent,
+                  color: AppColors.primaryAccent,
                   size: 24,
                 ),
               ),
@@ -426,19 +425,17 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
                 style: GoogleFonts.poppins(
                   fontSize: isPhone ? 16 : 18,
                   fontWeight: FontWeight.w600,
-                  color: kTextDark,
+                  color: AppColors.primary,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          if (menuSelectionResponse != null) ...[
-            const SizedBox(height: 16),
-            MenuSelectionResponseView(
-              response: menuSelectionResponse,
-              showPrices: showPrices,
-            ),
-          ]
+          const SizedBox(height: 16),
+          MenuSelectionResponseView(
+            response: menuSelectionResponse,
+            showPrices: showPrices,
+          ),
         ],
       ),
     );
@@ -449,10 +446,10 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kBorder),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -464,13 +461,13 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: kGfPurple.withOpacity(0.1),
+              color: AppColors.primaryAccent.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.restaurant_menu_outlined,
               size: 48,
-              color: kGfPurple,
+              color: AppColors.primaryAccent,
             ),
           ),
           const SizedBox(height: 20),
@@ -479,7 +476,7 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
             style: GoogleFonts.poppins(
               fontSize: isPhone ? 18 : 20,
               fontWeight: FontWeight.w600,
-              color: kTextDark,
+              color: AppColors.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -488,7 +485,7 @@ class _GuestMenuSelectionViewPageState extends State<GuestMenuSelectionViewPage>
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: isPhone ? 14 : 15,
-              color: kTextBody,
+              color: AppColors.secondary,
               height: 1.5,
             ),
           ),
@@ -532,7 +529,7 @@ class OrganisationPublicSettingsController extends GetxController {
         showMenuItemPrices.value = settings['showMenuItemPrices'] != false;
       }
     } catch (e) {
-      print('OrgPublicSettings fetch error: $e');
+      debugPrint('OrgPublicSettings fetch error: $e');
     }
   }
 

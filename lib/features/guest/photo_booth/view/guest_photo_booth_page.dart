@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
 import 'package:trax_guest_portal/features/guest/photo_booth/widgets/photo_booth_empty_state.dart';
 import 'package:trax_guest_portal/features/guest/photo_booth/widgets/photo_booth_gallery_card.dart';
 import 'package:trax_guest_portal/helper/screen_size.dart';
@@ -42,9 +43,9 @@ class GuestPhotoBoothPage extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.surfaceCard.withOpacity(0.5),
+              AppColors.surfaceCard.withValues(alpha: 0.5),
               Colors.white,
-              AppColors.surfaceCard.withOpacity(0.3),
+              AppColors.surfaceCard.withValues(alpha: 0.3),
             ],
             stops: const [0.0, 0.4, 1.0],
           ),
@@ -94,69 +95,16 @@ class GuestPhotoBoothPage extends StatelessWidget {
   /// Builds the page header with title and subtitle
   Widget _buildPageHeader(
       BuildContext context, bool hasPhotos, int photoCount) {
-    final isDesktop = ScreenSize.isDesktop(context);
+    final isPhone = ScreenSize.isPhone(context);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Icon container with gradient
-        Container(
-          padding: EdgeInsets.all(isDesktop ? 16 : 14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppColors.primaryAccent,
-                AppColors.primaryAccent.withOpacity(0.8),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryAccent.withOpacity(0.3),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Icon(
-            Icons.photo_camera_rounded,
-            color: Colors.white,
-            size: isDesktop ? 28 : 24,
-          ),
-        ),
-        const SizedBox(width: 18),
-        // Title and subtitle
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Photo Booth',
-                style: TextStyle(
-                  fontSize: isDesktop ? 32 : 26,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                  letterSpacing: -0.5,
-                  height: 1.2,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                hasPhotos
-                    ? 'Tap any photo to view full size • $photoCount ${photoCount == 1 ? 'memory' : 'memories'} captured'
-                    : 'Your event memories will appear here',
-                style: TextStyle(
-                  fontSize: isDesktop ? 15 : 14,
-                  color: AppColors.textMuted,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return GuestPortalBanner(
+      isPhone: isPhone,
+      title: 'Photo Booth',
+      subtitle: hasPhotos
+          ? 'Tap any photo to view full size • $photoCount ${photoCount == 1 ? 'memory' : 'memories'} captured'
+          : 'Your event memories will appear here',
+      chipLabel: 'Photo Memories',
+      chipIcon: Icons.photo_camera_rounded,
     );
   }
 
@@ -164,7 +112,7 @@ class GuestPhotoBoothPage extends StatelessWidget {
       BuildContext context, List<String> photos, int initialIndex) {
     showDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.9),
+      barrierColor: Colors.black.withValues(alpha: 0.9),
       builder: (_) => ImageViewerModal(
         images: photos,
         initialIndex: initialIndex,

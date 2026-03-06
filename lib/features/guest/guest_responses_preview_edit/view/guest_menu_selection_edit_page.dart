@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/controller/global_controllers/snackbar_message_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_menu_selection_edit_controller.dart';
-import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_item_card.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
+import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_item_card.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
+import 'package:trax_guest_portal/theme/app_colors.dart';
 
 /// Page for editing menu selection responses
 /// UI matches the Traxx menu selection page for consistency
@@ -69,7 +71,7 @@ class _GuestMenuSelectionEditPageState
 
     return Stack(
       children: [
-        // Purple background
+        // Page background
         const Positioned.fill(child: ColoredBox(color: gfBackground)),
 
         // Main scroll view
@@ -98,12 +100,12 @@ class _GuestMenuSelectionEditPageState
                       ),
                       child: Obx(() {
                         if (controller.isLoading.value) {
-                          return const Center(
+                          return Center(
                             child: Padding(
                               padding: EdgeInsets.all(60.0),
                               child: CircularProgressIndicator(
                                 strokeWidth: 3,
-                                color: kGfPurple,
+                                color: AppColors.primaryAccent,
                               ),
                             ),
                           );
@@ -117,7 +119,7 @@ class _GuestMenuSelectionEditPageState
                                 'No menu items available',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16,
-                                  color: kTextBody,
+                                  color: AppColors.secondary,
                                 ),
                               ),
                             ),
@@ -127,16 +129,15 @@ class _GuestMenuSelectionEditPageState
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Title
-                            Text(
-                              'Menu Selection',
-                              style: GoogleFonts.poppins(
-                                fontSize: isPhone ? 26 : 32,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                              ),
+                            GuestPortalBanner(
+                              isPhone: isPhone,
+                              title: 'Menu Selection',
+                              subtitle:
+                                  'Update your menu and dietary preferences for this invitation.',
+                              chipLabel: 'Edit Menu',
+                              chipIcon: Icons.restaurant_menu_outlined,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
 
                             // Header card
                             _buildHeaderCard(),
@@ -177,11 +178,11 @@ class _GuestMenuSelectionEditPageState
           if (!controller.isSaving.value) return const SizedBox.shrink();
           return Positioned.fill(
             child: Container(
-              color: gfBackground.withOpacity(0.35),
-              child: const Center(
+              color: AppColors.surfaceCard.withValues(alpha: 0.35),
+              child: Center(
                 child: CircularProgressIndicator(
                   strokeWidth: 3,
-                  color: kGfPurple,
+                  color: AppColors.primaryAccent,
                 ),
               ),
             ),
@@ -195,19 +196,21 @@ class _GuestMenuSelectionEditPageState
     return Card(
       color: Colors.white,
       elevation: 3,
-      shadowColor: Colors.black.withOpacity(0.08),
+      shadowColor: AppColors.black.withValues(alpha: 0.08),
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: kBorder),
+        side: BorderSide(color: AppColors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             height: 6,
-            decoration: const BoxDecoration(
-              color: kGfPurple,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.primary, AppColors.primaryAccent],
+              ),
               borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
             ),
           ),
@@ -224,7 +227,7 @@ class _GuestMenuSelectionEditPageState
                         style: GoogleFonts.poppins(
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
-                          color: kTextDark,
+                          color: AppColors.primary,
                         ),
                       ),
                     ),
@@ -235,10 +238,12 @@ class _GuestMenuSelectionEditPageState
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: kGfPurple.withOpacity(0.1),
+                            color:
+                                AppColors.primaryAccent.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: kGfPurple.withOpacity(0.3),
+                              color: AppColors.primaryAccent
+                                  .withValues(alpha: 0.3),
                               width: 1,
                             ),
                           ),
@@ -247,7 +252,7 @@ class _GuestMenuSelectionEditPageState
                             children: [
                               Icon(
                                 Icons.check_circle,
-                                color: kGfPurple,
+                                color: AppColors.primaryAccent,
                                 size: 18,
                               ),
                               const SizedBox(width: 6),
@@ -256,7 +261,7 @@ class _GuestMenuSelectionEditPageState
                                 style: GoogleFonts.poppins(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: kGfPurple,
+                                  color: AppColors.primaryAccent,
                                 ),
                               ),
                             ],
@@ -270,7 +275,7 @@ class _GuestMenuSelectionEditPageState
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: kTextBody,
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -285,10 +290,10 @@ class _GuestMenuSelectionEditPageState
     return Card(
       color: Colors.white,
       elevation: 2,
-      shadowColor: Colors.black.withOpacity(0.06),
+      shadowColor: AppColors.black.withValues(alpha: 0.06),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: kBorder),
+        side: BorderSide(color: AppColors.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -299,10 +304,10 @@ class _GuestMenuSelectionEditPageState
               onChanged: (v) => _searchQuery.value = v,
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: kTextDark,
+                color: AppColors.primary,
               ),
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search, color: kTextBody),
+                prefixIcon: Icon(Icons.search, color: AppColors.secondary),
                 hintText: 'Search dish name...',
                 hintStyle: GoogleFonts.poppins(
                   fontSize: 14,
@@ -338,7 +343,7 @@ class _GuestMenuSelectionEditPageState
                   child: Text(
                     'Clear',
                     style: GoogleFonts.poppins(
-                      color: kGfPurple,
+                      color: AppColors.primaryAccent,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -365,7 +370,7 @@ class _GuestMenuSelectionEditPageState
                   : 'No items match your filters',
               style: GoogleFonts.poppins(
                 fontSize: 14,
-                color: kTextBody,
+                color: AppColors.secondary,
               ),
             ),
           ),
@@ -396,10 +401,10 @@ class _GuestMenuSelectionEditPageState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: kBorder),
+          border: Border.all(color: AppColors.borderSubtle),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: AppColors.black.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -415,7 +420,7 @@ class _GuestMenuSelectionEditPageState
                 children: [
                   Icon(
                     _getCategoryIcon(category),
-                    color: kGfPurple,
+                    color: AppColors.primaryAccent,
                     size: 22,
                   ),
                   const SizedBox(width: 10),
@@ -425,7 +430,7 @@ class _GuestMenuSelectionEditPageState
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: kTextDark,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
@@ -433,7 +438,7 @@ class _GuestMenuSelectionEditPageState
                     '${items.length} items',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: kTextBody,
+                      color: AppColors.secondary,
                     ),
                   ),
                 ],
@@ -466,13 +471,13 @@ class _GuestMenuSelectionEditPageState
                     controller.isSaving.value ? null : () => context.pop(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: kTextBody,
+                  foregroundColor: AppColors.secondary,
                   elevation: 2,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
-                    side: const BorderSide(color: kBorder),
+                    side: BorderSide(color: AppColors.borderSubtle),
                   ),
                   textStyle: GoogleFonts.poppins(
                     fontSize: 14,
@@ -502,7 +507,7 @@ class _GuestMenuSelectionEditPageState
                         }
                       },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: kGfPurple,
+                  backgroundColor: AppColors.primaryAccent,
                   foregroundColor: Colors.white,
                   elevation: 2,
                   padding:
@@ -563,18 +568,23 @@ class _GuestMenuSelectionEditPageState
           label: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: isSel ? Colors.white : kGfPurple),
+              Icon(
+                icon,
+                size: 16,
+                color: isSel ? Colors.white : AppColors.primaryAccent,
+              ),
               const SizedBox(width: 8),
               Text(p.label),
             ],
           ),
           labelStyle: GoogleFonts.poppins(
             fontWeight: FontWeight.w700,
-            color: isSel ? Colors.white : kGfPurple,
+            color: isSel ? Colors.white : AppColors.primaryAccent,
           ),
-          selectedColor: kGfPurple,
+          selectedColor: AppColors.primaryAccent,
           backgroundColor: Colors.white,
-          side: BorderSide(color: kGfPurple.withOpacity(0.35)),
+          side: BorderSide(
+              color: AppColors.primaryAccent.withValues(alpha: 0.35)),
           onSelected: (_) => controller.setDietPreference(p),
         );
       }
@@ -584,10 +594,10 @@ class _GuestMenuSelectionEditPageState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: kBorder),
+          border: Border.all(color: AppColors.borderSubtle),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: AppColors.black.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -601,13 +611,14 @@ class _GuestMenuSelectionEditPageState
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: kTextDark,
+                color: AppColors.primary,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'Choose what you eat — we will show matching dishes only.',
-              style: GoogleFonts.poppins(fontSize: 12, color: kTextBody),
+              style:
+                  GoogleFonts.poppins(fontSize: 12, color: AppColors.secondary),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -647,10 +658,10 @@ class _GuestMenuSelectionEditPageState
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: kBorder),
+          border: Border.all(color: AppColors.borderSubtle),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: AppColors.black.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 2),
             ),
@@ -664,13 +675,14 @@ class _GuestMenuSelectionEditPageState
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: kTextDark,
+                color: AppColors.primary,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               'Select allergens to hide dishes containing them.',
-              style: GoogleFonts.poppins(fontSize: 12, color: kTextBody),
+              style:
+                  GoogleFonts.poppins(fontSize: 12, color: AppColors.secondary),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -685,7 +697,7 @@ class _GuestMenuSelectionEditPageState
                   labelStyle: GoogleFonts.poppins(
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
-                    color: isSel ? Colors.white : kTextDark,
+                    color: isSel ? Colors.white : AppColors.primary,
                   ),
                   selectedColor: Colors.red.shade400,
                   backgroundColor: Colors.white,
