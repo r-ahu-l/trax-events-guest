@@ -12,19 +12,21 @@ import 'package:trax_guest_portal/layout/admin/widgets/sidebar_nav_tiles.dart';
 /// Provides consistent navigation and layout for authenticated guest users
 class GuestNavigationRailWrapper extends StatefulWidget {
   final Widget child;
-  
+
   const GuestNavigationRailWrapper({
     super.key,
     required this.child,
   });
 
   @override
-  State<GuestNavigationRailWrapper> createState() => _GuestNavigationRailWrapperState();
+  State<GuestNavigationRailWrapper> createState() =>
+      _GuestNavigationRailWrapperState();
 }
 
 class _GuestNavigationRailWrapperState extends State<GuestNavigationRailWrapper>
     with SingleTickerProviderStateMixin {
-  final GuestSessionController guestSession = Get.find<GuestSessionController>();
+  final GuestSessionController guestSession =
+      Get.find<GuestSessionController>();
 
   late final AnimationController _introCtrl;
   late final Animation<Offset> _sidebarSlide;
@@ -36,13 +38,23 @@ class _GuestNavigationRailWrapperState extends State<GuestNavigationRailWrapper>
   bool _initialStateSet = false;
 
   int _selectedIndexForLocation(String location) {
-    if (location.startsWith(AppRoute.guestResponsesPreview.path)) return 0;
-    if (location.startsWith(AppRoute.guestDemographicsView.path)) return 1;
-    if (location.startsWith(AppRoute.guestMenuSelectionView.path)) return 2;
-    if (location.startsWith(AppRoute.guestPhotoBooth.path)) return 3;
-    if (location.startsWith(AppRoute.guestFeed.path)) return 4;
-    // Add more guest routes here as needed
-    return 0;
+    final route = AppRoute.fromPath(location);
+
+    switch (route) {
+      case AppRoute.guestDemographicsView:
+      case AppRoute.guestDemographicsEdit:
+        return 1;
+      case AppRoute.guestMenuSelectionView:
+      case AppRoute.guestMenuSelectionEdit:
+        return 2;
+      case AppRoute.guestPhotoBooth:
+        return 3;
+      case AppRoute.guestFeed:
+        return 4;
+      case AppRoute.guestResponsesPreview:
+      default:
+        return 0;
+    }
   }
 
   Future<void> _onTap(BuildContext context, int index) async {
@@ -209,7 +221,7 @@ class _GuestNavigationRailWrapperState extends State<GuestNavigationRailWrapper>
                   });
                 },
                 child: Container(
-                  color: Colors.black.withOpacity(0.5),
+                  color: Colors.black.withValues(alpha: 0.5),
                 ),
               ),
             ),
