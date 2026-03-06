@@ -178,6 +178,64 @@ class _GuestMenuSelectionViewPageState
     bool hasResponses,
     bool isPhone,
   ) {
+    final title = hasResponses ? 'Selections Submitted' : 'No Selections Yet';
+    final subtitle = hasResponses
+        ? (isPhone
+            ? 'Your menu choices are saved'
+            : 'Your menu choices have been saved')
+        : (isPhone
+            ? 'Tap Edit to choose your menu'
+            : 'Click Edit to select your menu preferences');
+
+    final statusText = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: isPhone ? 16 : 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            maxLines: isPhone ? 1 : 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: isPhone ? 13 : 14,
+              color: AppColors.secondary,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final editButton = ElevatedButton.icon(
+      onPressed: () => controller.editMenuSelection(context),
+      icon: const Icon(Icons.edit, size: 18),
+      label: Text(
+        'Edit',
+        style: GoogleFonts.poppins(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primaryAccent,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        elevation: 0,
+      ),
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -192,71 +250,41 @@ class _GuestMenuSelectionViewPageState
         ],
       ),
       padding: EdgeInsets.all(isPhone ? 16 : 20),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: hasResponses
-                  ? Colors.green.withValues(alpha: 0.1)
-                  : AppColors.primaryAccent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              hasResponses
-                  ? Icons.check_circle
-                  : Icons.restaurant_menu_outlined,
-              color: hasResponses ? Colors.green[700] : AppColors.primaryAccent,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  hasResponses ? 'Selections Submitted' : 'No Selections Yet',
-                  style: GoogleFonts.poppins(
-                    fontSize: isPhone ? 16 : 18,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
-                  ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: hasResponses
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : AppColors.primaryAccent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Text(
+                child: Icon(
                   hasResponses
-                      ? 'Your menu choices have been saved'
-                      : 'Click Edit to select your menu preferences',
-                  style: GoogleFonts.poppins(
-                    fontSize: isPhone ? 13 : 14,
-                    color: AppColors.secondary,
-                  ),
+                      ? Icons.check_circle
+                      : Icons.restaurant_menu_outlined,
+                  color: hasResponses
+                      ? Colors.green[700]
+                      : AppColors.primaryAccent,
+                  size: 24,
                 ),
+              ),
+              const SizedBox(width: 16),
+              statusText,
+              if (!isPhone) ...[
+                const SizedBox(width: 12),
+                editButton,
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          ElevatedButton.icon(
-            onPressed: () => controller.editMenuSelection(context),
-            icon: const Icon(Icons.edit, size: 18),
-            label: Text(
-              'Edit',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryAccent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              elevation: 0,
-            ),
-          ),
+          if (isPhone) ...[
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: editButton),
+          ],
         ],
       ),
     );
@@ -358,13 +386,21 @@ class _GuestMenuSelectionViewPageState
                       final id = effectiveId(g);
                       if (id == null || id.trim().isEmpty) return null;
 
-                      final label = g.isCompanion
-                          ? '${g.name} (Companion)'
-                          : '${g.name} (Main Guest)';
+                      final roleSuffix = isPhone
+                          ? ''
+                          : g.isCompanion
+                              ? ' (Companion)'
+                              : ' (Main Guest)';
+                      final label = '${g.name}$roleSuffix';
 
                       return DropdownMenuItem<String>(
                         value: id, // ✅ effective id
-                        child: Text(label),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                        ),
                       );
                     })
                     .whereType<DropdownMenuItem<String>>()
