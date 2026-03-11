@@ -343,11 +343,12 @@ class GuestSessionController extends GetxController {
     try {
       print('📝 Updating menu selection response...');
 
-      await _responsesService.updateMenuSelectionResponse(response);
-      menuSelectionResponse.value = response;
+      final updatedResponse =
+          await _responsesService.updateMenuSelectionResponse(response);
+      menuSelectionResponse.value = updatedResponse;
 
       // 🆕 Also update in group map
-      groupMenuResponses[response.guestId] = response;
+      groupMenuResponses[updatedResponse.guestId] = updatedResponse;
 
       print('✅ Menu selection response updated successfully');
       return true;

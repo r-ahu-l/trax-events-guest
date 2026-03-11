@@ -51,6 +51,67 @@ class _GuestMenuSelectionEditPageState
     super.dispose();
   }
 
+  Future<void> _handlePreferenceChange(
+    MenuPreferenceChangeResult result,
+  ) async {
+    if (!mounted) return;
+
+    if (result.removedAnySelections) {
+      final removedPreview = result.removedItemNames.take(3).join(', ');
+      final removedSuffix = result.removedItemNames.length > 3
+          ? ' and ${result.removedItemNames.length - 3} more'
+          : '';
+
+      await showDialog<void>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Text(
+              'Menu Updated',
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+            content: Text(
+              'Your diet preference or allergens changed the available menu. '
+              '${result.removedItemNames.length} selected item(s) were removed'
+              '${removedPreview.isEmpty ? '' : ': $removedPreview$removedSuffix'}. '
+              'Please review the menu and save again once you are happy with the updated selections.',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: AppColors.secondary,
+                height: 1.5,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(
+                  'Review Menu',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryAccent,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+      return;
+    }
+
+    if (result.preferencesChanged) {
+      snackbarController.showInfoMessage(
+        'Menu items were refreshed for the updated diet preference/allergens. Review your selections before saving.',
+      );
+    }
+  }
+
   /// Filtered menu items based on diet preference, allergens, and search query
   List filteredItemsForCategory(String category) {
     // Start with filtered items (diet preference + allergens applied)
@@ -149,6 +210,8 @@ class _GuestMenuSelectionEditPageState
 
                             // Allergens card
                             _buildAllergensCard(),
+                            const SizedBox(height: 10),
+                            _buildPreferenceNotice(),
                             const SizedBox(height: 14),
 
                             // Search and filters
@@ -585,7 +648,10 @@ class _GuestMenuSelectionEditPageState
           backgroundColor: Colors.white,
           side: BorderSide(
               color: AppColors.primaryAccent.withValues(alpha: 0.35)),
-          onSelected: (_) => controller.setDietPreference(p),
+          onSelected: (_) async {
+            final result = controller.setDietPreference(p);
+            await _handlePreferenceChange(result);
+          },
         );
       }
 
@@ -705,9 +771,52 @@ class _GuestMenuSelectionEditPageState
                   side: BorderSide(
                     color: isSel ? Colors.red.shade400 : kBorder,
                   ),
-                  onSelected: (_) => controller.toggleAllergen(allergen),
+                  onSelected: (_) async {
+                    final result = controller.toggleAllergen(allergen);
+                    await _handlePreferenceChange(result);
+                  },
                 );
               }).toList(),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildPreferenceNotice() {
+    return Obx(() {
+      if (!controller.hasDietaryPreferenceChanges) {
+        return const SizedBox.shrink();
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.primaryAccent.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.primaryAccent.withValues(alpha: 0.2),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.info_outline,
+              color: AppColors.primaryAccent,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Your updated diet preference or allergens may change the available menu items. Review the list below, then save to update your backend selection.',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppColors.secondary,
+                  height: 1.5,
+                ),
+              ),
             ),
           ],
         ),

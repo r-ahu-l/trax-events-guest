@@ -19,6 +19,8 @@ class GuestMenuSelectionEditController extends GetxController {
 
   // Flag to prevent re-initialization
   bool _isInitialized = false;
+  DietPreference _initialDietPref = DietPreference.all;
+  List<String> _initialAllergens = const <String>[];
 
   // 🆕 Diet preference filter
   final dietPref = Rxn<DietPreference>();
@@ -38,9 +40,14 @@ class GuestMenuSelectionEditController extends GetxController {
     'fish',
   ];
 
+  String? get _effectiveGuestId {
+    return _editingGuestId ??
+        _guestSession.effectiveGuestId(_guestSession.guest.value);
+  }
+
   // 🆕 Current response - now gets from session using guestId
   MenuSelectionResponseModel? get menuSelectionResponse {
-    final guestId = _editingGuestId ?? _guestSession.guest.value?.guestId;
+    final guestId = _effectiveGuestId;
     if (guestId == null) return null;
     return _guestSession.getMenuResponseForGuest(guestId);
   }
@@ -81,22 +88,31 @@ class GuestMenuSelectionEditController extends GetxController {
     selectedMenuItemIds.clear();
     dietPref.value = null;
     selectedAllergens.clear();
+    _initialDietPref = DietPreference.all;
+    _initialAllergens = const <String>[];
     isLoading.value = false;
     isSaving.value = false;
   }
 
   /// Set diet preference
-  void setDietPreference(DietPreference pref) {
+  MenuPreferenceChangeResult setDietPreference(DietPreference pref) {
+    if (dietPref.value == pref) {
+      return const MenuPreferenceChangeResult();
+    }
+
     dietPref.value = pref;
+    return _syncSelectionsWithActiveFilters();
   }
 
   /// Toggle allergen selection
-  void toggleAllergen(String allergen) {
+  MenuPreferenceChangeResult toggleAllergen(String allergen) {
     if (selectedAllergens.contains(allergen)) {
       selectedAllergens.remove(allergen);
     } else {
       selectedAllergens.add(allergen);
     }
+
+    return _syncSelectionsWithActiveFilters();
   }
 
   /// Check if an allergen is selected
@@ -127,6 +143,18 @@ class GuestMenuSelectionEditController extends GetxController {
         }
 
         return true;
+      }).toList();
+    }
+
+    if (selectedAllergens.isNotEmpty) {
+      final blockedAllergens = selectedAllergens
+          .map(MenuSelectionResponseModel.normalizeAllergenKey)
+          .whereType<String>()
+          .toSet();
+
+      items = items.where((item) {
+        if (item.allergens.isEmpty) return true;
+        return item.allergens.every((allergen) => !blockedAllergens.contains(allergen));
       }).toList();
     }
 
@@ -205,10 +233,28 @@ class GuestMenuSelectionEditController extends GetxController {
 
       // Initialize selected IDs from current response
       if (menuSelectionResponse != null) {
+        final response = menuSelectionResponse!;
+        final responseDiet = DietPreferenceX.fromDb(response.dietPreference);
+
+        dietPref.value = responseDiet;
+        _initialDietPref = responseDiet;
+
+        final responseAllergens = response.allergens
+            .map(MenuSelectionResponseModel.normalizeAllergenKey)
+            .whereType<String>()
+            .toList();
+        selectedAllergens.assignAll(responseAllergens);
+        _initialAllergens = List<String>.from(responseAllergens);
+
         selectedMenuItemIds.value =
-            List.from(menuSelectionResponse!.selectedMenuItemIds);
+            List.from(response.selectedMenuItemIds);
         print(
             '📝 Initialized with ${selectedMenuItemIds.length} selected items');
+      } else {
+        dietPref.value = DietPreference.all;
+        _initialDietPref = DietPreference.all;
+        selectedAllergens.clear();
+        _initialAllergens = const <String>[];
       }
     } catch (e) {
       print('❌ Error loading menu items: $e');
@@ -251,6 +297,7 @@ class GuestMenuSelectionEditController extends GetxController {
       price: data['price'] != null ? (data['price'] as num).toDouble() : null,
       isDisabled: data['isDisabled'] as bool? ?? false,
       foodType: parsedFoodType,
+      allergens: _normalizeAllergens(data['allergens']),
     );
   }
 
@@ -274,13 +321,24 @@ class GuestMenuSelectionEditController extends GetxController {
     try {
       isSaving.value = true;
 
+      final currentResponse = menuSelectionResponse;
+      if (currentResponse == null) {
+        print('❌ No existing menu selection response found');
+        return false;
+      }
+
       // Create updated response
-      final updatedResponse = menuSelectionResponse!.copyWith(
-        selectedMenuItemIds: selectedMenuItemIds,
+      final updatedResponse = currentResponse.copyWith(
+        selectedMenuItemIds: List<String>.from(selectedMenuItemIds),
+        dietPreference: (dietPref.value ?? DietPreference.all).dbValue,
+        allergens: List<String>.from(selectedAllergens),
       );
 
       // Update in session controller (which will save to Firestore)
       await _guestSession.updateMenuSelectionResponse(updatedResponse);
+
+      _initialDietPref = dietPref.value ?? DietPreference.all;
+      _initialAllergens = List<String>.from(selectedAllergens);
 
       print('✅ Menu selection responses saved successfully');
       return true;
@@ -315,6 +373,76 @@ class GuestMenuSelectionEditController extends GetxController {
     return menuItemsByCategory.keys.toList()..sort();
   }
 
+  bool get hasDietaryPreferenceChanges {
+    final currentDiet = dietPref.value ?? DietPreference.all;
+    final currentAllergens = selectedAllergens.toList()..sort();
+    final initialAllergens = _initialAllergens.toList()..sort();
+
+    if (currentDiet != _initialDietPref) return true;
+    if (currentAllergens.length != initialAllergens.length) return true;
+
+    for (var i = 0; i < currentAllergens.length; i++) {
+      if (currentAllergens[i] != initialAllergens[i]) return true;
+    }
+
+    return false;
+  }
+
+  MenuPreferenceChangeResult _syncSelectionsWithActiveFilters() {
+    final removedItemNames = <String>[];
+    final visibleIds = filteredMenuItems
+        .map((item) => item.menuItemId)
+        .whereType<String>()
+        .toSet();
+
+    selectedMenuItemIds.removeWhere((itemId) {
+      final shouldRemove = !visibleIds.contains(itemId);
+      if (!shouldRemove) return false;
+
+      for (final item in menuItems) {
+        if (item.menuItemId == itemId) {
+          removedItemNames.add(item.name);
+          break;
+        }
+      }
+
+      return true;
+    });
+
+    return MenuPreferenceChangeResult(
+      preferencesChanged: hasDietaryPreferenceChanges,
+      removedItemNames: removedItemNames,
+    );
+  }
+
+  List<String> _normalizeAllergens(dynamic raw) {
+    final values = <String>[];
+
+    void addValue(dynamic value) {
+      final normalized =
+          MenuSelectionResponseModel.normalizeAllergenKey(value?.toString());
+      if (normalized != null && !values.contains(normalized)) {
+        values.add(normalized);
+      }
+    }
+
+    if (raw is List) {
+      for (final value in raw) {
+        addValue(value);
+      }
+    } else if (raw is String) {
+      for (final value in raw.split(',')) {
+        addValue(value);
+      }
+    } else if (raw is Map) {
+      raw.forEach((key, value) {
+        if (value == true) addValue(key);
+      });
+    }
+
+    return values;
+  }
+
   @override
   void onClose() {
     // Clear state when controller is disposed
@@ -323,4 +451,16 @@ class GuestMenuSelectionEditController extends GetxController {
     _editingGuestId = null;
     super.onClose();
   }
+}
+
+class MenuPreferenceChangeResult {
+  final bool preferencesChanged;
+  final List<String> removedItemNames;
+
+  const MenuPreferenceChangeResult({
+    this.preferencesChanged = false,
+    this.removedItemNames = const <String>[],
+  });
+
+  bool get removedAnySelections => removedItemNames.isNotEmpty;
 }

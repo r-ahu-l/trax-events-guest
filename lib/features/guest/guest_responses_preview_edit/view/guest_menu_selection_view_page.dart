@@ -9,6 +9,7 @@ import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/wi
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_selection_response_view.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
+import 'package:trax_guest_portal/models/menu_item.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
@@ -467,6 +468,7 @@ class _GuestMenuSelectionViewPageState
             ],
           ),
           const SizedBox(height: 20),
+          _buildPreferenceSummary(menuSelectionResponse, isPhone),
           const SizedBox(height: 16),
           MenuSelectionResponseView(
             response: menuSelectionResponse,
@@ -475,6 +477,103 @@ class _GuestMenuSelectionViewPageState
         ],
       ),
     );
+  }
+
+  Widget _buildPreferenceSummary(
+    MenuSelectionResponseModel response,
+    bool isPhone,
+  ) {
+    final allergenLabels = response.allergens
+        .map(_labelForAllergen)
+        .where((value) => value.isNotEmpty)
+        .toList();
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isPhone ? 14 : 16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Saved Dietary Preferences',
+            style: GoogleFonts.poppins(
+              fontSize: isPhone ? 14 : 15,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _buildPreferenceChip(
+                Icons.restaurant_menu,
+                'Diet: ${DietPreferenceX.fromDb(response.dietPreference).label}',
+                AppColors.primaryAccent,
+              ),
+              if (allergenLabels.isEmpty)
+                _buildPreferenceChip(
+                  Icons.check_circle_outline,
+                  'Allergens: None',
+                  Colors.green,
+                )
+              else
+                ...allergenLabels.map(
+                  (label) => _buildPreferenceChip(
+                    Icons.warning_amber_rounded,
+                    label,
+                    Colors.red.shade400,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreferenceChip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _labelForAllergen(String allergen) {
+    switch (allergen) {
+      case 'tree_nuts':
+        return 'Tree nuts';
+      case 'shellfish':
+        return 'Shellfish';
+      default:
+        if (allergen.isEmpty) return '';
+        return allergen[0].toUpperCase() + allergen.substring(1);
+    }
   }
 
   Widget _buildEmptyState(BuildContext context, bool isPhone) {

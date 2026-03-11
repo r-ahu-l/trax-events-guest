@@ -2,6 +2,13 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { randomUUID } from "node:crypto";
 import { db } from "./admin.js";
+import {
+  collectGroupItemIds,
+  getEventDataByEventId,
+  normalizeAllergens,
+  normalizeIds,
+  sanitizeMenuItemGroups,
+} from "./menuSelectionHelpers.js";
 
 function asString(value) {
   return (value ?? "").toString().trim();
@@ -412,6 +419,7 @@ function mapMenuItem(doc) {
     price: data.price ?? null,
     category: asString(data.category),
     foodType: data.foodType ?? null,
+    allergens: normalizeAllergens(data.allergens),
     imageUrl: data.imageUrl ?? null,
     isDisabled: asBool(data.isDisabled, false),
   };
@@ -559,6 +567,43 @@ async function updateMenuSelectionResponseAction(payload) {
   const data = stripServerFields(response);
   delete data.responseId;
 
+  const normalizedPref = asString(data.dietPreference) || "all";
+  const normalizedAllergenValues = normalizeAllergens(data.allergens);
+  let selectedMenuItemIds = normalizeIds(data.selectedMenuItemIds);
+
+  data.dietPreference = normalizedPref;
+  data.allergens = normalizedAllergenValues;
+
+  const eventId = asString(data.eventId);
+  let groupSelections = {};
+
+  if (eventId) {
+    const eventObj = await getEventDataByEventId(eventId);
+    if (eventObj) {
+      const eventData = eventObj.data || {};
+      const rawGroups = Array.isArray(eventData.menuItemGroups)
+        ? eventData.menuItemGroups
+        : [];
+      const allowedIds = new Set(normalizeIds([
+        ...normalizeIds(eventData.selectedMenuItemIds),
+        ...collectGroupItemIds(rawGroups),
+      ]));
+
+      selectedMenuItemIds = selectedMenuItemIds.filter((id) => allowedIds.has(id));
+
+      const selectedSet = new Set(selectedMenuItemIds);
+      const { groups: safeGroups } = sanitizeMenuItemGroups(rawGroups, allowedIds, null);
+
+      for (const group of safeGroups) {
+        groupSelections[group.groupId] =
+          group.itemIds.find((id) => selectedSet.has(id)) ?? null;
+      }
+    }
+  }
+
+  data.selectedMenuItemIds = selectedMenuItemIds;
+  data.groupSelections = groupSelections;
+
   const ref = db.collection("menuSelectedItemsResponses").doc(responseId);
   await ref.set(
     {
@@ -567,6 +612,55 @@ async function updateMenuSelectionResponseAction(payload) {
     },
     { merge: true },
   );
+
+  const invitationId = asString(data.invitationId);
+  if (invitationId) {
+    const invitationRef = db.collection("invitations").doc(invitationId);
+    const invitationSnap = await invitationRef.get();
+
+    if (invitationSnap.exists) {
+      const invitation = invitationSnap.data() || {};
+      const companionIndex = data.companionIndex == null
+        ? null
+        : asInt(data.companionIndex, -1);
+      const isCompanion =
+        asBool(data.isCompanion, false) ||
+        (companionIndex != null && companionIndex >= 0);
+      const personKey = isCompanion ? `c${companionIndex}` : "main";
+
+      const invitationUpdate = {
+        [`dietPreferenceByPerson.${personKey}`]: normalizedPref,
+        [`allergensByPerson.${personKey}`]: normalizedAllergenValues,
+        [`menuSelectionByPerson.${personKey}`]: {
+          dietPreference: normalizedPref,
+          allergens: normalizedAllergenValues,
+          selectedMenuItemIds,
+          groupSelections,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        modifiedAt: FieldValue.serverTimestamp(),
+      };
+
+      if (isCompanion && companionIndex != null && companionIndex >= 0) {
+        const companions = Array.isArray(invitation.companions)
+          ? [...invitation.companions]
+          : [];
+
+        if (companionIndex < companions.length) {
+          companions[companionIndex] = {
+            ...companions[companionIndex],
+            dietPreference: normalizedPref,
+            allergens: normalizedAllergenValues,
+            selectedMenuItemIds,
+            groupSelections,
+          };
+          invitationUpdate.companions = companions;
+        }
+      }
+
+      await invitationRef.update(invitationUpdate);
+    }
+  }
 
   const snap = await ref.get();
   return {

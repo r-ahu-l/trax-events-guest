@@ -82,6 +82,7 @@ android/local.properties
 
 # Environment files
 dotenv
+.env
 **/.env
 **/.env.local
 **/.env.*.local

@@ -75,17 +75,26 @@ class GuestResponsesService {
     return DemographicResponseModel.fromFirestore(data);
   }
 
-  Future<void> updateMenuSelectionResponse(
+  Future<MenuSelectionResponseModel> updateMenuSelectionResponse(
     MenuSelectionResponseModel response,
   ) async {
-    await _cloud.callBackendAction(
+    final res = await _cloud.callBackendAction(
       'updateMenuSelectionResponse',
       payload: <String, dynamic>{
         'response': response.toFirestore()
           ..['responseId'] = response.responseId
-          ..['createdAt'] = response.createdAt.millisecondsSinceEpoch,
+          ..['createdAt'] = response.createdAt.millisecondsSinceEpoch
+          ..['modifiedAt'] = response.modifiedAt?.millisecondsSinceEpoch,
       },
     );
+
+    final raw = res['response'];
+    if (raw is! Map) {
+      throw Exception('Failed to save menu selection response');
+    }
+
+    final data = _normalizeDateFields(Map<String, dynamic>.from(raw));
+    return MenuSelectionResponseModel.fromFirestore(data);
   }
 
   Future<Map<String, dynamic>> fetchAllResponses({

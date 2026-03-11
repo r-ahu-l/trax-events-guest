@@ -110,6 +110,49 @@ export function deriveIsVeg(d) {
   return null;
 }
 
+export function normalizeAllergenKey(raw) {
+  const value = (raw ?? "").toString().trim().toLowerCase();
+  if (!value) return null;
+
+  const compact = value.replace(/[\s-]+/g, "_").replace(/__+/g, "_");
+
+  switch (compact) {
+    case "egg":
+      return "eggs";
+    case "peanut":
+      return "peanuts";
+    case "treenut":
+    case "tree_nut":
+    case "tree_nuts":
+      return "tree_nuts";
+    default:
+      return compact;
+  }
+}
+
+export function normalizeAllergens(raw) {
+  const out = [];
+  const seen = new Set();
+
+  const addValue = (value) => {
+    const normalized = normalizeAllergenKey(value);
+    if (!normalized) return;
+    if (seen.add(normalized)) out.push(normalized);
+  };
+
+  if (Array.isArray(raw)) {
+    raw.forEach(addValue);
+  } else if (typeof raw === "string") {
+    raw.split(",").forEach(addValue);
+  } else if (raw && typeof raw === "object") {
+    Object.entries(raw).forEach(([key, value]) => {
+      if (value === true) addValue(key);
+    });
+  }
+
+  return out;
+}
+
 /**
  * Sanitize groups:
  * - valid groupId/name
@@ -187,6 +230,7 @@ export async function fetchMenuItemsByIds(allIds) {
         categoryLabel: categoryLabelFromKey(categoryKey),
         isVeg: deriveIsVeg(d),
         foodType: d.foodType ?? null,
+        allergens: normalizeAllergens(d.allergens),
       };
     });
   }

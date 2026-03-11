@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 
 enum FoodType { veg, nonVeg, vegan }
 
@@ -98,6 +99,7 @@ class MenuItem {
 
   final bool isDisabled;
   final FoodType? foodType;
+  final List<String> allergens;
 
   MenuItem({
     this.menuItemId,
@@ -113,6 +115,7 @@ class MenuItem {
     this.updatedAt,
     this.isDisabled = false,
     this.foodType,
+    this.allergens = const <String>[],
   });
 
   Map<String, dynamic> toFirestoreCreate() {
@@ -130,6 +133,7 @@ class MenuItem {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
       'foodType': foodType?.dbValue,
+      'allergens': allergens,
     };
   }
 
@@ -147,6 +151,7 @@ class MenuItem {
       'isDisabled': isDisabled,
       'updatedAt': FieldValue.serverTimestamp(),
       'foodType': foodType?.dbValue,
+      'allergens': allergens,
     };
   }
 
@@ -154,6 +159,7 @@ class MenuItem {
     final ftRaw = (data['foodType'] ?? '').toString().trim().toLowerCase();
     final norm =
         ftRaw.replaceAll('_', '').replaceAll('-', '').replaceAll(' ', '');
+    final parsedAllergens = _normalizeAllergens(data['allergens']);
 
     FoodType? parsedFoodType;
     if (norm == 'vegan' || norm == 'plantbased') {
@@ -185,6 +191,7 @@ class MenuItem {
           : null,
       isDisabled: data['isDisabled'] as bool? ?? false,
       foodType: parsedFoodType,
+      allergens: parsedAllergens,
     );
   }
 
@@ -202,6 +209,7 @@ class MenuItem {
     DateTime? updatedAt,
     bool? isDisabled,
     FoodType? foodType,
+    List<String>? allergens,
   }) {
     return MenuItem(
       menuItemId: menuItemId ?? this.menuItemId,
@@ -217,7 +225,36 @@ class MenuItem {
       updatedAt: updatedAt ?? this.updatedAt,
       isDisabled: isDisabled ?? this.isDisabled,
       foodType: foodType ?? this.foodType,
+      allergens: allergens ?? this.allergens,
     );
+  }
+
+  static List<String> _normalizeAllergens(dynamic raw) {
+    final values = <String>[];
+
+    void addValue(dynamic item) {
+      final normalized =
+          MenuSelectionResponseModel.normalizeAllergenKey(item?.toString());
+      if (normalized != null && !values.contains(normalized)) {
+        values.add(normalized);
+      }
+    }
+
+    if (raw is List) {
+      for (final item in raw) {
+        addValue(item);
+      }
+    } else if (raw is String) {
+      for (final item in raw.split(',')) {
+        addValue(item);
+      }
+    } else if (raw is Map) {
+      raw.forEach((key, value) {
+        if (value == true) addValue(key);
+      });
+    }
+
+    return values;
   }
 }
 
