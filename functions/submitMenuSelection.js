@@ -139,12 +139,12 @@ export const submitMenuSelection = onCall(async (request) => {
 
       for (const g of safeGroups) {
         let count = 0;
-        let picked = null;
+        const picked = [];
 
         for (const id of g.itemIds) {
           if (cleanedSet.has(id)) {
             count += 1;
-            if (picked == null) picked = id;
+            picked.push(id);
             if (count > g.maxPick) {
               throw new HttpsError("invalid-argument", `You can select only ${g.maxPick} item(s) from "${g.name}".`);
             }
@@ -236,5 +236,4 @@ export const submitMenuSelection = onCall(async (request) => {
       : new HttpsError("internal", err?.message ?? "Unknown error");
   }
 });
-
 

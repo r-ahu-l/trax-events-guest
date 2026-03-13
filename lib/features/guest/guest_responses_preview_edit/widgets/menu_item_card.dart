@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:trax_guest_portal/models/menu_item.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
-import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/food_type_icon.dart';
+import 'package:trax_guest_portal/models/menu_item.dart';
+
+enum MenuItemSelectionStyle { checkbox, radio }
 
 /// A card widget displaying a menu item with selection capability.
-/// Matches Traxx's MenuSelectableTile styling.
 class MenuItemCard extends StatelessWidget {
   final MenuItem item;
   final bool selected;
   final bool readOnly;
+  final bool enabled;
+  final MenuItemSelectionStyle selectionStyle;
   final VoidCallback? onTap;
 
   const MenuItemCard({
@@ -17,6 +19,8 @@ class MenuItemCard extends StatelessWidget {
     required this.item,
     required this.selected,
     this.readOnly = false,
+    this.enabled = true,
+    this.selectionStyle = MenuItemSelectionStyle.checkbox,
     this.onTap,
   });
 
@@ -33,9 +37,8 @@ class MenuItemCard extends StatelessWidget {
     return '';
   }
 
-  // Colors
   Color get _tint {
-    if (_isVegan) return const Color(0xFF0F766E).withOpacity(0.08); // teal
+    if (_isVegan) return const Color(0xFF0F766E).withValues(alpha: 0.08);
     if (_isVeg) return Colors.green.shade50;
     if (_isNonVeg) return Colors.red.shade50;
     return Colors.grey.shade50;
@@ -50,31 +53,40 @@ class MenuItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-
-    final isPhone = w < 700;
+    final width = MediaQuery.of(context).size.width;
+    final isPhone = width < 700;
     final titleFs = isPhone ? 14.5 : 15.5;
     final subFs = isPhone ? 12.5 : 13.0;
     final descFs = isPhone ? 11.5 : 12.0;
-    final iconBox = isPhone ? 18.0 : 20.0; // ✅ bigger diet icon
+    final iconBox = isPhone ? 18.0 : 20.0;
     final thumbSize = isPhone ? 50.0 : 54.0;
 
     final subtitle =
         _dietLabel.isEmpty ? item.category : '$_dietLabel • ${item.category}';
+    final isInteractive = !readOnly && enabled;
+    final showMutedState = !readOnly && !enabled && !selected;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
         decoration: BoxDecoration(
-          color: readOnly ? Colors.white : (selected ? _tint : Colors.white),
+          color: readOnly
+              ? Colors.white
+              : showMutedState
+                  ? Colors.grey.shade50
+                  : (selected ? _tint : Colors.white),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: readOnly ? kBorder : (selected ? _borderColor : kBorder),
+            color: readOnly
+                ? kBorder
+                : showMutedState
+                    ? Colors.grey.shade300
+                    : (selected ? _borderColor : kBorder),
             width: readOnly ? 1 : (selected ? 1.5 : 1),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -84,92 +96,73 @@ class MenuItemCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: readOnly ? null : onTap,
+            onTap: isInteractive ? onTap : null,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Row(
-                children: [
-                  _buildThumb(thumbSize, iconBox),
-                  const SizedBox(width: 12),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ✅ Name row with diet icon in front (requested)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            if (_type != null) ...[
-                              _dietIcon(box: iconBox),
-                              const SizedBox(width: 8),
-                            ],
-                            Expanded(
-                              child: Text(
-                                item.name,
-                                style: GoogleFonts.poppins(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: titleFs,
-                                  color: kTextDark,
-                                  height: 1.15,
+              child: Opacity(
+                opacity: showMutedState ? 0.6 : 1,
+                child: Row(
+                  children: [
+                    _buildThumb(thumbSize, iconBox),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              if (_type != null) ...[
+                                _dietIcon(box: iconBox),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  item.name,
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: titleFs,
+                                    color: kTextDark,
+                                    height: 1.15,
+                                  ),
                                 ),
+                              ),
+                            ],
+                          ),
+                          if (subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              subtitle,
+                              style: GoogleFonts.poppins(
+                                fontSize: subFs,
+                                color: kTextBody,
                               ),
                             ),
                           ],
-                        ),
-
-                        if (subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            subtitle,
-                            style: GoogleFonts.poppins(
-                              fontSize: subFs,
-                              color: kTextBody,
-                            ),
-                          ),
-                        ],
-
-                        if (item.description != null &&
-                            item.description!.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Text(
-                              item.description!,
-                              style: GoogleFonts.poppins(
-                                fontSize: descFs,
-                                color: kTextBody.withOpacity(0.85),
-                                height: 1.35,
+                          if (item.description != null &&
+                              item.description!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                item.description!,
+                                style: GoogleFonts.poppins(
+                                  fontSize: descFs,
+                                  color: kTextBody.withValues(alpha: 0.85),
+                                  height: 1.35,
+                                ),
+                                maxLines: isPhone ? 2 : 3,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: isPhone ? 2 : 3,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // Selection indicator
-                  if (!readOnly) ...[
-                    const SizedBox(width: 8),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: isPhone ? 24 : 26,
-                      height: isPhone ? 24 : 26,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selected ? _borderColor : Colors.transparent,
-                        border: Border.all(
-                          color: selected ? _borderColor : kBorder,
-                          width: 2,
-                        ),
+                        ],
                       ),
-                      child: selected
-                          ? const Icon(Icons.check,
-                              size: 16, color: Colors.white)
-                          : null,
                     ),
+                    if (!readOnly) ...[
+                      const SizedBox(width: 8),
+                      _buildSelectionIndicator(isPhone),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -178,10 +171,42 @@ class MenuItemCard extends StatelessWidget {
     );
   }
 
+  Widget _buildSelectionIndicator(bool isPhone) {
+    final indicatorSize = isPhone ? 24.0 : 26.0;
+    final borderColor = selected
+        ? _borderColor
+        : enabled
+            ? kBorder
+            : Colors.grey.shade300;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: indicatorSize,
+      height: indicatorSize,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? _borderColor : Colors.transparent,
+        border: Border.all(color: borderColor, width: 2),
+      ),
+      alignment: Alignment.center,
+      child: !selected
+          ? null
+          : selectionStyle == MenuItemSelectionStyle.radio
+              ? Container(
+                  width: indicatorSize * 0.34,
+                  height: indicatorSize * 0.34,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                )
+              : const Icon(Icons.check, size: 16, color: Colors.white),
+    );
+  }
+
   Widget _buildThumb(double thumbSize, double iconBox) {
     final url = (item.imageUrl ?? '').trim();
 
-    // If no image -> show diet icon
     if (url.isEmpty) {
       return Container(
         width: thumbSize,
@@ -193,9 +218,12 @@ class MenuItemCard extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: _type == null
-            ? Icon(Icons.restaurant_menu,
-                size: thumbSize * 0.45, color: Colors.grey.shade400)
-            : _dietIcon(box: iconBox + 4), // ✅ slightly bigger in thumb
+            ? Icon(
+                Icons.restaurant_menu,
+                size: thumbSize * 0.45,
+                color: Colors.grey.shade400,
+              )
+            : _dietIcon(box: iconBox + 4),
       );
     }
 
@@ -208,7 +236,7 @@ class MenuItemCard extends StatelessWidget {
           url,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => _buildPlaceholder(thumbSize),
-          loadingBuilder: (ctx, child, progress) {
+          loadingBuilder: (_, child, progress) {
             if (progress == null) return child;
             return _buildPlaceholder(thumbSize);
           },
@@ -223,20 +251,21 @@ class MenuItemCard extends StatelessWidget {
       height: size,
       color: Colors.grey.shade200,
       alignment: Alignment.center,
-      child: Icon(Icons.restaurant_menu,
-          size: size * 0.48, color: Colors.grey.shade400),
+      child: Icon(
+        Icons.restaurant_menu,
+        size: size * 0.48,
+        color: Colors.grey.shade400,
+      ),
     );
   }
 
-  /// ✅ Vegan = leaf, Veg/Non-Veg = dot
   Widget _dietIcon({required double box}) {
-    final Color veganColor = const Color(0xFF0F766E);
-    final Color vegColor = Colors.green.shade700;
-    final Color nonVegColor = Colors.red.shade700;
+    final veganColor = const Color(0xFF0F766E);
+    final vegColor = Colors.green.shade700;
+    final nonVegColor = Colors.red.shade700;
 
-    final Color border =
-        _isVegan ? veganColor : (_isNonVeg ? nonVegColor : vegColor);
-    final Color bg = border.withOpacity(0.10);
+    final border = _isVegan ? veganColor : (_isNonVeg ? nonVegColor : vegColor);
+    final bg = border.withValues(alpha: 0.10);
 
     return Container(
       width: box,
@@ -248,8 +277,11 @@ class MenuItemCard extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: _isVegan
-          ? Icon(Icons.eco_rounded,
-              size: box * 0.72, color: veganColor) // ✅ leaf
+          ? Icon(
+              Icons.eco_rounded,
+              size: box * 0.72,
+              color: veganColor,
+            )
           : Container(
               width: box * 0.32,
               height: box * 0.32,

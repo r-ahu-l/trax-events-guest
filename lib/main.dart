@@ -32,7 +32,7 @@ Future<void> main() async {
   setPathUrlStrategy();
   GoRouter.optionURLReflectsImperativeAPIs = true;
 
-  await dotenv.load(fileName: ".env");
+  await dotenv.load(fileName: "dotenv");
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );

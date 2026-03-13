@@ -595,8 +595,14 @@ async function updateMenuSelectionResponseAction(payload) {
       const { groups: safeGroups } = sanitizeMenuItemGroups(rawGroups, allowedIds, null);
 
       for (const group of safeGroups) {
-        groupSelections[group.groupId] =
-          group.itemIds.find((id) => selectedSet.has(id)) ?? null;
+        const picked = group.itemIds.filter((id) => selectedSet.has(id));
+        if (picked.length > group.maxPick) {
+          throw new HttpsError(
+            "invalid-argument",
+            `You can select only ${group.maxPick} item(s) from "${group.name}".`,
+          );
+        }
+        groupSelections[group.groupId] = picked;
       }
     }
   }

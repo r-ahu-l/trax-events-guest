@@ -112,16 +112,47 @@ class _GuestMenuSelectionEditPageState
     }
   }
 
-  /// Filtered menu items based on diet preference, allergens, and search query
-  List filteredItemsForCategory(String category) {
-    // Start with filtered items (diet preference + allergens applied)
-    final items = controller.filteredMenuItemsByCategory[category] ?? [];
+  List<MenuItem> filteredItemsForCategory(String category) {
+    final items =
+        controller.filteredMenuItemsByCategory[category] ?? const <MenuItem>[];
     final query = _searchQuery.value.toLowerCase().trim();
     if (query.isEmpty) return items;
-    return items.where((item) {
-      return item.name.toLowerCase().contains(query) ||
-          (item.description?.toLowerCase().contains(query) ?? false);
-    }).toList();
+
+    return items.where((item) => _matchesSearch(item, query)).toList();
+  }
+
+  List<MenuSelectionEditGroup> get filteredGroups {
+    final query = _searchQuery.value.toLowerCase().trim();
+    if (query.isEmpty) return controller.filteredMenuGroups;
+
+    return controller.filteredMenuGroups
+        .map((group) {
+          final groupMatches = group.name.toLowerCase().contains(query) ||
+              group.displayCategoryLabel.toLowerCase().contains(query);
+          if (groupMatches) return group;
+
+          final matchingItems = group.items
+              .where((item) => _matchesSearch(item, query))
+              .toList(growable: false);
+          return group.copyWith(items: matchingItems);
+        })
+        .where((group) => group.items.isNotEmpty)
+        .toList();
+  }
+
+  bool _matchesSearch(MenuItem item, String query) {
+    return item.name.toLowerCase().contains(query) ||
+        (item.description?.toLowerCase().contains(query) ?? false) ||
+        item.category.toLowerCase().contains(query);
+  }
+
+  Future<void> _handleMenuItemTap(String menuItemId) async {
+    final result = controller.toggleMenuItem(menuItemId);
+    if (!mounted || result.message == null || !result.blockedByMaxPick) {
+      return;
+    }
+
+    snackbarController.showInfoMessage(result.message!);
   }
 
   @override
@@ -279,70 +310,109 @@ class _GuestMenuSelectionEditPageState
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Update Your Selections',
-                        style: GoogleFonts.poppins(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+            child: Obx(() {
+              final hasGroups = controller.menuGroups.isNotEmpty;
+              final overLimitGroups = controller.overLimitGroups;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Update Your Selections',
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
-                    ),
-                    // Selection counter pill
-                    Obx(() => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryAccent.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
                             color:
-                                AppColors.primaryAccent.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: AppColors.primaryAccent
-                                  .withValues(alpha: 0.3),
-                              width: 1,
+                                AppColors.primaryAccent.withValues(alpha: 0.3),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              color: AppColors.primaryAccent,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${controller.selectedMenuItemIds.length} selected',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryAccent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    hasGroups
+                        ? 'Some menu sections have a cap. Each group shows how many dishes you can choose, and you can always pick fewer than the limit.'
+                        : 'Select the items you want for the event menu.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.secondary,
+                      height: 1.5,
+                    ),
+                  ),
+                  if (overLimitGroups.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.orange.shade200),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            color: Colors.orange.shade800,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              controller.selectionValidationMessage ??
+                                  'Some groups exceed the allowed limit. Please remove extra selections before saving.',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                color: Colors.orange.shade900,
+                                height: 1.5,
+                              ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_circle,
-                                color: AppColors.primaryAccent,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${controller.selectedMenuItemIds.length} selected',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.primaryAccent,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Select the items you want for the event menu.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.secondary,
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            }),
           ),
         ],
       ),
@@ -421,9 +491,12 @@ class _GuestMenuSelectionEditPageState
 
   Widget _buildMenuList() {
     return Obx(() {
-      final categories = controller.filteredCategories;
+      final groups = filteredGroups;
+      final categories = controller.filteredCategories
+          .where((category) => filteredItemsForCategory(category).isNotEmpty)
+          .toList();
 
-      if (categories.isEmpty) {
+      if (groups.isEmpty && categories.isEmpty) {
         return Center(
           child: Padding(
             padding: const EdgeInsets.all(20.0),
@@ -443,6 +516,27 @@ class _GuestMenuSelectionEditPageState
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (groups.isNotEmpty) ...[
+            _buildMenuSectionHeading(
+              title: 'Pick-Limited Groups',
+              subtitle:
+                  'These sections cap how many items can be selected, but you can always choose fewer than the maximum.',
+            ),
+            const SizedBox(height: 12),
+            for (final group in groups) ...[
+              _buildGroupSection(group),
+              const SizedBox(height: 16),
+            ],
+          ],
+          if (categories.isNotEmpty) ...[
+            _buildMenuSectionHeading(
+              title: groups.isNotEmpty ? 'Additional Items' : 'Menu Items',
+              subtitle: groups.isNotEmpty
+                  ? 'These dishes are not part of a capped group.'
+                  : 'Browse the available dishes and select what you want.',
+            ),
+            const SizedBox(height: 12),
+          ],
           for (final category in categories) ...[
             _buildCategorySection(category),
             const SizedBox(height: 16),
@@ -450,6 +544,208 @@ class _GuestMenuSelectionEditPageState
         ],
       );
     });
+  }
+
+  Widget _buildMenuSectionHeading({
+    required String title,
+    required String subtitle,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppColors.secondary,
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGroupSection(MenuSelectionEditGroup group) {
+    return Obx(() {
+      final selectedCount = controller.selectedCountForGroup(group.groupId);
+      final isAtLimit = selectedCount >= group.maxPick;
+      final isOverLimit = selectedCount > group.maxPick;
+      final statusColor = isOverLimit
+          ? Colors.red.shade700
+          : isAtLimit
+              ? Colors.orange.shade800
+              : AppColors.primaryAccent;
+      final borderColor = isOverLimit
+          ? Colors.red.shade200
+          : isAtLimit
+              ? Colors.orange.shade200
+              : AppColors.borderSubtle;
+      final backgroundColor = isOverLimit
+          ? Colors.red.shade50
+          : isAtLimit
+              ? Colors.orange.shade50
+              : Colors.white;
+      final selectionStyle = group.maxPick == 1
+          ? MenuItemSelectionStyle.radio
+          : MenuItemSelectionStyle.checkbox;
+
+      return Container(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.black.withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      _getCategoryIcon(group.displayCategoryLabel),
+                      color: statusColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          group.name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          group.maxPick == 1
+                              ? 'Pick up to 1 item. Tap another dish to swap your choice.'
+                              : 'Pick up to ${group.maxPick} items. Once you reach the limit, the remaining dishes in this group are locked until you deselect one.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: AppColors.secondary,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                          color: statusColor.withValues(alpha: 0.22)),
+                    ),
+                    child: Text(
+                      '$selectedCount / ${group.maxPick}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildMetaChip(
+                    label: group.displayCategoryLabel,
+                    color: AppColors.primaryAccent,
+                  ),
+                  _buildMetaChip(
+                    label: group.maxPick == 1
+                        ? 'Up to 1 item'
+                        : 'Up to ${group.maxPick} items',
+                    color: statusColor,
+                  ),
+                  if (isAtLimit && !isOverLimit)
+                    _buildMetaChip(
+                      label: 'Limit reached',
+                      color: Colors.orange.shade800,
+                    ),
+                  if (isOverLimit)
+                    _buildMetaChip(
+                      label: 'Too many selected',
+                      color: Colors.red.shade700,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              for (final item in group.items)
+                MenuItemCard(
+                  key: ValueKey('group_${group.groupId}_${item.menuItemId}'),
+                  item: item,
+                  selected: controller.isMenuItemSelected(item.menuItemId!),
+                  enabled: controller.canSelectMenuItem(item.menuItemId!),
+                  selectionStyle: selectionStyle,
+                  onTap: () => _handleMenuItemTap(item.menuItemId!),
+                ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  Widget _buildMetaChip({
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
   }
 
   Widget _buildCategorySection(String category) {
@@ -510,12 +806,13 @@ class _GuestMenuSelectionEditPageState
 
               // Items in this category
               for (final item in items)
-                Obx(() => MenuItemCard(
-                      key: ValueKey('menu_item_${item.menuItemId}'),
-                      item: item,
-                      selected: controller.isMenuItemSelected(item.menuItemId!),
-                      onTap: () => controller.toggleMenuItem(item.menuItemId!),
-                    )),
+                MenuItemCard(
+                  key: ValueKey('menu_item_${item.menuItemId}'),
+                  item: item,
+                  selected: controller.isMenuItemSelected(item.menuItemId!),
+                  enabled: controller.canSelectMenuItem(item.menuItemId!),
+                  onTap: () => _handleMenuItemTap(item.menuItemId!),
+                ),
             ],
           ),
         ),
@@ -557,16 +854,17 @@ class _GuestMenuSelectionEditPageState
                 onPressed: controller.isSaving.value
                     ? null
                     : () async {
-                        final success = await controller.saveResponses();
-                        if (context.mounted && success) {
+                        final result = await controller.saveResponses();
+                        if (!context.mounted) return;
+
+                        if (result.success) {
                           snackbarController.showSuccessMessage(
                               'Menu selection saved successfully');
-                          if (context.mounted) {
-                            context.pop();
-                          }
-                        } else if (context.mounted) {
-                          snackbarController
-                              .showErrorMessage('Error saving menu selection');
+                          context.pop();
+                        } else {
+                          snackbarController.showErrorMessage(
+                            result.error ?? 'Error saving menu selection',
+                          );
                         }
                       },
                 style: ElevatedButton.styleFrom(
