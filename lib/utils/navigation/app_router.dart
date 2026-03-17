@@ -23,12 +23,11 @@ import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/vi
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_menu_selection_edit_page.dart';
 import 'package:trax_guest_portal/features/guest/guest_feed_page/view/guest_feed_page.dart';
 import 'package:trax_guest_portal/features/guest/photo_booth/view/guest_photo_booth_page.dart';
+import 'package:trax_guest_portal/utils/navigation/navigation_keys.dart';
 
 /// Router setup for the Traxx Guest Portal.
 /// Guest-only navigation structure with go_router.
 
-final GlobalKey<NavigatorState> guestNavigationKey =
-    GlobalKey<NavigatorState>();
 final GlobalKey<NavigatorState> guestAuthNavigatorKey =
     GlobalKey<NavigatorState>();
 const double kNavCollapseWidth = 900;
@@ -38,6 +37,7 @@ GoRouter buildRouter() {
   late final GoRouter router;
   router = GoRouter(
     debugLogDiagnostics: true,
+    navigatorKey: rootNavigatorKey,
     initialLocation: AppRoute.guestLogin.path,
     routes: <RouteBase>[
       // ─────────────────────────────────────────────

@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
+import 'package:trax_guest_portal/controller/global_controllers/inactivity_controller.dart';
 import 'package:trax_guest_portal/controller/global_controllers/snackbar_message_controller.dart';
 import 'package:trax_guest_portal/services/shared_pref_services.dart';
 import 'package:trax_guest_portal/services/storage_services.dart';
@@ -15,6 +16,7 @@ import 'package:trax_guest_portal/theme/app_theme.dart';
 import 'package:trax_guest_portal/theme/constants.dart';
 import 'package:trax_guest_portal/utils/navigation/app_router.dart';
 import 'package:trax_guest_portal/services/firestore_services/firestore_services.dart';
+import 'package:trax_guest_portal/widgets/inactivity_listener.dart';
 import 'package:url_strategy/url_strategy.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:nominatim_geocoding/nominatim_geocoding.dart';
@@ -56,6 +58,7 @@ Future<void> main() async {
   // loading indicator via isInitializing until it completes.
   final guestSession = Get.put(GuestSessionController(), permanent: true);
   guestSession.init(); // fire-and-forget — do NOT await
+  Get.put(InactivityController(), permanent: true);
 
   await Constants.initAppInfo();
 
@@ -87,7 +90,10 @@ class _MyAppState extends State<MyApp> {
       debugShowCheckedModeBanner: false,
       title: 'Trax Guest Portal',
       theme: AppTheme.light,
-      builder: _easyBuilder, // ✅ use cached builder
+      builder: (context, child) {
+        final builtChild = _easyBuilder(context, child);
+        return InactivityListener(child: builtChild);
+      },
       routerConfig: _router, // ✅ use cached router
     );
   }
