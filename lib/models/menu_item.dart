@@ -301,6 +301,7 @@ class MenuItemDto {
   final bool? isVeg;
   final String? foodType;
   final double? price;
+  final String? imagePath;
   final String? imageUrl;
 
   MenuItemDto({
@@ -311,6 +312,7 @@ class MenuItemDto {
     required this.isVeg,
     required this.foodType,
     required this.price,
+    this.imagePath,
     this.imageUrl,
   });
 
@@ -337,6 +339,10 @@ class MenuItemDto {
       isVeg: derivedIsVeg,
       foodType: rawFoodType.trim().isEmpty ? null : rawFoodType.trim(),
       price: asDouble(m['price']),
+      imagePath:
+          m['imagePath'] != null && m['imagePath'].toString().trim().isNotEmpty
+              ? m['imagePath'].toString()
+              : null,
       imageUrl:
           m['imageUrl'] != null && m['imageUrl'].toString().trim().isNotEmpty
               ? m['imageUrl'].toString()

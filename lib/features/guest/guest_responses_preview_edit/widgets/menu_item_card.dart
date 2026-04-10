@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
+import 'package:trax_guest_portal/services/storage_services.dart';
 
 enum MenuItemSelectionStyle { checkbox, radio }
 
@@ -23,6 +24,8 @@ class MenuItemCard extends StatelessWidget {
     this.selectionStyle = MenuItemSelectionStyle.checkbox,
     this.onTap,
   });
+
+  static final StorageServices _storageServices = StorageServices();
 
   FoodType? get _type => item.foodType;
 
@@ -205,43 +208,48 @@ class MenuItemCard extends StatelessWidget {
   }
 
   Widget _buildThumb(double thumbSize, double iconBox) {
-    final url = (item.imageUrl ?? '').trim();
+    return FutureBuilder<String?>(
+      future: _resolveImageSource(),
+      builder: (context, snapshot) {
+        final url = (snapshot.data ?? '').trim();
 
-    if (url.isEmpty) {
-      return Container(
-        width: thumbSize,
-        height: thumbSize,
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+        if (url.isEmpty) {
+          return Container(
+            width: thumbSize,
+            height: thumbSize,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: kBorder),
+            ),
+            alignment: Alignment.center,
+            child: _type == null
+                ? Icon(
+                    Icons.restaurant_menu,
+                    size: thumbSize * 0.45,
+                    color: Colors.grey.shade400,
+                  )
+                : _dietIcon(box: iconBox + 4),
+          );
+        }
+
+        return ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: kBorder),
-        ),
-        alignment: Alignment.center,
-        child: _type == null
-            ? Icon(
-                Icons.restaurant_menu,
-                size: thumbSize * 0.45,
-                color: Colors.grey.shade400,
-              )
-            : _dietIcon(box: iconBox + 4),
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: thumbSize,
-        height: thumbSize,
-        child: Image.network(
-          url,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(thumbSize),
-          loadingBuilder: (_, child, progress) {
-            if (progress == null) return child;
-            return _buildPlaceholder(thumbSize);
-          },
-        ),
-      ),
+          child: SizedBox(
+            width: thumbSize,
+            height: thumbSize,
+            child: Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _buildPlaceholder(thumbSize),
+              loadingBuilder: (_, child, progress) {
+                if (progress == null) return child;
+                return _buildPlaceholder(thumbSize);
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -257,6 +265,19 @@ class MenuItemCard extends StatelessWidget {
         color: Colors.grey.shade400,
       ),
     );
+  }
+
+  Future<String?> _resolveImageSource() async {
+    final imageUrl = (item.imageUrl ?? '').trim();
+    if (imageUrl.isNotEmpty) return imageUrl;
+
+    final imagePath = (item.imagePath ?? '').trim();
+    if (imagePath.isEmpty) return null;
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+
+    return _storageServices.loadImageURL(imagePath);
   }
 
   Widget _dietIcon({required double box}) {

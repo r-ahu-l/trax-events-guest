@@ -12,8 +12,6 @@ import 'package:trax_guest_portal/theme/app_colors.dart';
 
 class MenuSelectionResponseView extends StatefulWidget {
   final MenuSelectionResponseModel response;
-
-  /// true => show prices, false => hide prices
   final bool showPrices;
 
   const MenuSelectionResponseView({
@@ -305,7 +303,8 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
             for (final item in group.items)
               MenuItemCard(
                 key: ValueKey(
-                    'preview_group_${group.groupId}_${item.menuItemId}'),
+                  'preview_group_${group.groupId}_${item.menuItemId}',
+                ),
                 item: item,
                 selected: true,
                 readOnly: true,
@@ -424,9 +423,11 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
           final groupData = Map<String, dynamic>.from(rawGroup);
           final groupItems = ((groupData['items'] as List?) ?? [])
               .whereType<Map>()
-              .map((item) => _menuItemFromCloudFunction(
-                    Map<String, dynamic>.from(item),
-                  ))
+              .map(
+                (item) => _menuItemFromCloudFunction(
+                  Map<String, dynamic>.from(item),
+                ),
+              )
               .where((item) {
             final id = item.menuItemId;
             return id != null && selectedSet.contains(id);

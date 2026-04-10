@@ -420,6 +420,7 @@ function mapMenuItem(doc) {
     category: asString(data.category),
     foodType: data.foodType ?? null,
     allergens: normalizeAllergens(data.allergens),
+    imagePath: data.imagePath ?? null,
     imageUrl: data.imageUrl ?? null,
     isDisabled: asBool(data.isDisabled, false),
   };
