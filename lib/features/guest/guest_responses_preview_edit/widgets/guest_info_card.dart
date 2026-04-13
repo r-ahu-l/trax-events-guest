@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
-import 'package:trax_guest_portal/theme/styled_app_text.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
 
-/// Card displaying guest information
 class GuestInfoCard extends StatelessWidget {
   final GuestModel guest;
 
@@ -14,82 +12,181 @@ class GuestInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final details = <_GuestDetailItem>[
+      _GuestDetailItem(
+          label: 'Name', value: guest.name.trim(), emphasized: true),
+      _GuestDetailItem(label: 'Email', value: guest.email.trim()),
+      _GuestDetailItem(
+        label: 'Batch ID',
+        value: (guest.batchId ?? '').trim().isEmpty
+            ? 'Not available'
+            : guest.batchId!.trim(),
+      ),
+      _GuestDetailItem(
+        label: 'Guest Type',
+        value: guest.isCompanion ? 'Companion' : 'Main guest',
+        chip: true,
+      ),
+    ];
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderSubtle, width: 1.5),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFFFFFF),
+            Color(0xFFFBFCFF),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
-                    color: Colors.purple.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.primaryAccent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
-                    Icons.person,
-                    color: Colors.purple[700],
+                    Icons.person_outline_rounded,
+                    color: AppColors.primaryAccent,
                     size: 24,
                   ),
                 ),
-                const SizedBox(width: 16),
-                AppText.styledHeadingSmall(
-                  context,
-                  'Your Information',
-                  weight: FontWeight.w600,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Information',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            _buildInfoRow(context, 'Name', guest.name ?? 'N/A'),
-            const SizedBox(height: 12),
-            _buildInfoRow(context, 'Email', guest.email ?? 'N/A'),
-            const SizedBox(height: 12),
-            _buildInfoRow(context, 'Batch ID', guest.batchId ?? 'N/A'),
+            const SizedBox(height: 18),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 520;
+                final tileWidth = isWide
+                    ? (constraints.maxWidth - 14) / 2
+                    : constraints.maxWidth;
+
+                return Wrap(
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: details
+                      .map(
+                        (detail) => SizedBox(
+                          width: detail.emphasized
+                              ? constraints.maxWidth
+                              : tileWidth,
+                          child: _GuestDetailTile(item: detail),
+                        ),
+                      )
+                      .toList(),
+                );
+              },
+            ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildInfoRow(BuildContext context, String label, String value) {
+class _GuestDetailItem {
+  final String label;
+  final String value;
+  final bool emphasized;
+  final bool chip;
+
+  const _GuestDetailItem({
+    required this.label,
+    required this.value,
+    this.emphasized = false,
+    this.chip = false,
+  });
+}
+
+class _GuestDetailTile extends StatelessWidget {
+  final _GuestDetailItem item;
+
+  const _GuestDetailTile({
+    required this.item,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderSubtle, width: 1),
+        color: const Color(0xFFF7FAFF),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderSubtle),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 100,
-            child: AppText.styledLabelMedium(
-              context,
-              label,
-              weight: FontWeight.w600,
-              color: AppColors.textMuted,
+          Text(
+            item.label,
+            style: TextStyle(
+              color: AppColors.secondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: AppText.styledBodyMedium(context, value),
-          ),
+          const SizedBox(height: 6),
+          if (item.chip)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.primaryAccent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                item.value,
+                style: TextStyle(
+                  color: AppColors.primaryAccent,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            )
+          else
+            Text(
+              item.value.isEmpty ? 'Not available' : item.value,
+              style: TextStyle(
+                color:
+                    item.emphasized ? AppColors.primary : AppColors.secondary,
+                fontSize: item.emphasized ? 20 : 15.5,
+                fontWeight: item.emphasized ? FontWeight.w800 : FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
         ],
       ),
     );

@@ -25,7 +25,7 @@ class Constants {
 
   // Font families
   static const font1 = 'Blanka';
-  static const font2 = 'Inter';
+  static const font2 = 'Poppins';
 
   static const String lightLogo = 'assets/icons/light-logo.png';
   static const String darkLogo = 'assets/icons/dark-logo.png';
@@ -39,7 +39,7 @@ class Constants {
   // Stripe configuration
   static const String stripePublishableKey =
       'pk_test_51SrHjTFlveZmeV0Kgx9Sn5FanwZzDTsOjYqisoPKI5kuXk9PrvB1NOFhWwFhxP8tqnhgRUsfJhWdrnVhoZzwIxiD00XQ5dE23K';
-  
+
   static const String checkoutSessionUrl =
       'https://checkoutsession-5ddguspeaq-uc.a.run.app';
 

@@ -60,35 +60,35 @@ class RsvpCompletedEventDetailsWidget extends StatelessWidget {
   }
 
   // --- Typography (different font + bigger / trendier scale) ---
-  TextStyle _h1(BuildContext context) => GoogleFonts.manrope(
+  TextStyle _h1(BuildContext context) => GoogleFonts.poppins(
         fontSize: isPhone ? 20 : 22,
         fontWeight: FontWeight.w800,
         height: 1.15,
         color: AppColors.black,
       );
 
-  TextStyle _h2(BuildContext context) => GoogleFonts.manrope(
+  TextStyle _h2(BuildContext context) => GoogleFonts.poppins(
         fontSize: isPhone ? 18 : 20,
         fontWeight: FontWeight.w800,
         height: 1.15,
         color: AppColors.black,
       );
 
-  TextStyle _muted(BuildContext context) => GoogleFonts.manrope(
+  TextStyle _muted(BuildContext context) => GoogleFonts.poppins(
         fontSize: isPhone ? 13 : 14,
         fontWeight: FontWeight.w500,
         height: 1.35,
         color: AppColors.textMuted,
       );
 
-  TextStyle _body(BuildContext context) => GoogleFonts.manrope(
+  TextStyle _body(BuildContext context) => GoogleFonts.poppins(
         fontSize: isPhone ? 14 : 15,
         fontWeight: FontWeight.w600,
         height: 1.4,
         color: AppColors.black,
       );
 
-  TextStyle _valueStrong(BuildContext context) => GoogleFonts.manrope(
+  TextStyle _valueStrong(BuildContext context) => GoogleFonts.poppins(
         fontSize: isPhone ? 15 : 16,
         fontWeight: FontWeight.w800,
         height: 1.35,
@@ -112,7 +112,7 @@ class RsvpCompletedEventDetailsWidget extends StatelessWidget {
       final isWide = maxWidth >= 980;
 
       return DefaultTextStyle(
-        style: GoogleFonts.manrope(
+        style: GoogleFonts.poppins(
           fontSize: isPhone ? 14 : 15,
           height: 1.35,
           color: AppColors.black,
@@ -223,7 +223,7 @@ class RsvpCompletedEventDetailsWidget extends StatelessWidget {
                                     icon: const Icon(Icons.open_in_new_rounded),
                                     label: Text(
                                       'Open Guest Portal',
-                                      style: GoogleFonts.manrope(
+                                      style: GoogleFonts.poppins(
                                         fontWeight: FontWeight.w800,
                                         fontSize: isPhone ? 14 : 15,
                                       ),
@@ -255,7 +255,7 @@ class RsvpCompletedEventDetailsWidget extends StatelessWidget {
                                       invitationLetterUrl.isNotEmpty
                                           ? 'Download Invitation'
                                           : 'No invitation uploaded',
-                                      style: GoogleFonts.manrope(
+                                      style: GoogleFonts.poppins(
                                           fontWeight: FontWeight.w800,
                                           fontSize: isPhone ? 14 : 15,
                                           color: Colors.white),
@@ -353,7 +353,7 @@ class RsvpCompletedEventDetailsWidget extends StatelessWidget {
               if (venuePhotos.isNotEmpty)
                 Text(
                   '${venuePhotos.length}',
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w900,
                     color: AppColors.primary,
                   ),

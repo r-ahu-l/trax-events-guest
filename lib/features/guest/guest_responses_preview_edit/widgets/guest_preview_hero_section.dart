@@ -28,13 +28,13 @@ class GuestPreviewHeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasImage = (imageUrl ?? '').trim().isNotEmpty;
-    final radius = BorderRadius.circular(isMobile ? 22 : 30);
-    final contentPadding = isMobile ? 16.0 : 24.0;
+    final radius = BorderRadius.circular(isMobile ? 24 : 30);
+    final contentPadding = isMobile ? 18.0 : 24.0;
     final heroHeight = isDesktop
-        ? 420.0
+        ? 320.0
         : isTablet
-            ? 360.0
-            : 300.0;
+            ? 300.0
+            : 270.0;
 
     final heroStack = Stack(
       fit: StackFit.expand,
@@ -67,25 +67,41 @@ class GuestPreviewHeroSection extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.black.withValues(alpha: hasImage ? 0.16 : 0.12),
-                  AppColors.black.withValues(alpha: hasImage ? 0.36 : 0.26),
-                  AppColors.black.withValues(alpha: 0.76),
+                  AppColors.black.withValues(alpha: hasImage ? 0.2 : 0.08),
+                  AppColors.black.withValues(alpha: hasImage ? 0.42 : 0.2),
+                  AppColors.black.withValues(alpha: 0.82),
                 ],
-                stops: const [0.0, 0.5, 1.0],
+                stops: const [0.0, 0.45, 1.0],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  AppColors.black.withValues(alpha: hasImage ? 0.28 : 0.12),
+                  AppColors.black.withValues(alpha: hasImage ? 0.08 : 0.04),
+                  Colors.transparent,
+                ],
+                stops: const [0.0, 0.42, 1.0],
               ),
             ),
           ),
         ),
         if (isDesktop || isTablet)
           Positioned(
-            right: -40,
-            bottom: -56,
+            right: -24,
+            top: 18,
             child: Container(
-              width: 210,
-              height: 210,
+              width: 150,
+              height: 150,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primaryAccent.withValues(alpha: 0.12),
+                color: AppColors.white.withValues(alpha: 0.07),
               ),
             ),
           ),
@@ -94,20 +110,11 @@ class GuestPreviewHeroSection extends StatelessWidget {
           left: contentPadding,
           right: contentPadding,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Flexible(
-                child: _buildHeroPill(
-                  icon: Icons.auto_awesome_outlined,
-                  label: _eventTypeLabel(event.eventType),
-                ),
+                child: _buildGlassLabel('EVENT INVITATION'),
               ),
-              const Spacer(),
-              if (!isMobile || partySize > 1)
-                _buildHeroPill(
-                  icon: Icons.groups_2_outlined,
-                  label: '$partySize ${partySize == 1 ? 'Guest' : 'Guests'}',
-                ),
             ],
           ),
         ),
@@ -123,23 +130,39 @@ class GuestPreviewHeroSection extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: isMobile ? 25 : 34,
-                  fontWeight: FontWeight.w700,
+                  fontSize: isMobile ? 25 : 32,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.white,
-                  height: 1.12,
-                  letterSpacing: 0.2,
+                  height: 1.04,
+                  shadows: [
+                    Shadow(
+                      color: AppColors.black.withValues(alpha: 0.55),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                    ),
+                    Shadow(
+                      color: AppColors.black.withValues(alpha: 0.35),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Welcome, ${_friendlyGuestName(guest.name)}',
-                style: TextStyle(
-                  color: AppColors.white.withValues(alpha: 0.88),
-                  fontSize: isMobile ? 14 : 15,
-                  fontWeight: FontWeight.w500,
-                ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _buildSolidLabel(_eventTypeLabel(event.eventType)),
+                  if (partySize > 1)
+                    _buildHeroMetaChip(
+                      icon: Icons.groups_2_outlined,
+                      label: '$partySize Guests',
+                    ),
+                ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -183,9 +206,9 @@ class GuestPreviewHeroSection extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
+                  const Color(0xFF101828),
                   AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0.88),
-                  AppColors.secondary,
+                  const Color(0xFF1D4ED8),
                 ],
               ),
       ),
@@ -211,8 +234,8 @@ class GuestPreviewHeroSection extends StatelessWidget {
         children: [
           Icon(
             Icons.image_not_supported_outlined,
-            size: 46,
-            color: AppColors.textMuted.withValues(alpha: 0.7),
+            size: 44,
+            color: AppColors.textMuted.withValues(alpha: 0.74),
           ),
           const SizedBox(height: 10),
           Text(
@@ -228,46 +251,51 @@ class GuestPreviewHeroSection extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroPill({
-    required IconData icon,
-    required String label,
-  }) {
+  Widget _buildGlassLabel(String label) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: AppColors.white.withValues(alpha: 0.2),
+            color: AppColors.white.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: AppColors.white.withValues(alpha: 0.35),
-              width: 1,
+              color: AppColors.white.withValues(alpha: 0.22),
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: AppColors.white,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSolidLabel(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: AppColors.primary,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -277,34 +305,40 @@ class GuestPreviewHeroSection extends StatelessWidget {
     required IconData icon,
     required String label,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: AppColors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AppColors.white.withValues(alpha: 0.25),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            color: AppColors.white.withValues(alpha: 0.94),
-            size: 14,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.white.withValues(alpha: 0.92),
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: AppColors.white.withValues(alpha: 0.22),
+              width: 1,
             ),
           ),
-        ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                color: AppColors.white.withValues(alpha: 0.94),
+                size: 14,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -342,7 +376,7 @@ class GuestPreviewHeroSection extends StatelessWidget {
                       maxHeight: MediaQuery.sizeOf(context).height * 0.84,
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: AppColors.black,
@@ -386,8 +420,8 @@ class GuestPreviewHeroSection extends StatelessWidget {
                     onTap: () => Navigator.of(context).maybePop(),
                     borderRadius: BorderRadius.circular(999),
                     child: Container(
-                      width: 40,
-                      height: 40,
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
                         color: AppColors.white.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
@@ -427,7 +461,7 @@ class GuestPreviewHeroSection extends StatelessWidget {
 
   String _eventTypeLabel(String value) {
     final cleaned = value.trim();
-    if (cleaned.isEmpty) return 'Invited Event';
+    if (cleaned.isEmpty) return 'Anniversary Celebration';
 
     final normalized = cleaned.replaceAll('_', ' ').replaceAll('-', ' ');
     final words = normalized
@@ -436,40 +470,37 @@ class GuestPreviewHeroSection extends StatelessWidget {
         .map((w) => '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
         .toList();
     final label = words.join(' ');
-    return label.length > 22 ? '${label.substring(0, 22)}...' : label;
-  }
-
-  String _friendlyGuestName(String value) {
-    final cleaned = value.trim();
-    if (cleaned.isEmpty) return 'Guest';
-
-    final firstName = cleaned.split(RegExp(r'\s+')).first;
-    return firstName[0].toUpperCase() + firstName.substring(1);
+    return label.length > 28 ? '${label.substring(0, 28)}...' : label;
   }
 
   String _compactAddress(String value) {
     final cleaned = value.replaceAll('\n', ' ').trim();
-    if (cleaned.length <= 46) return cleaned;
-    return '${cleaned.substring(0, 46)}...';
+    if (cleaned.length <= 34) return cleaned;
+    return '${cleaned.substring(0, 34)}...';
   }
 
   String _formatMediumDate(DateTime date) {
     const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
+      'Wed, Jan',
+      'Wed, Feb',
+      'Wed, Mar',
+      'Wed, Apr',
+      'Wed, May',
+      'Wed, Jun',
+      'Wed, Jul',
+      'Wed, Aug',
+      'Wed, Sep',
+      'Wed, Oct',
+      'Wed, Nov',
+      'Wed, Dec',
     ];
 
-    return '${months[(date.month - 1) % 12]} ${date.day}, ${date.year}';
+    return '${months[(date.month - 1) % 12].replaceFirst('Wed', _weekday(date.weekday))} ${date.day}, ${date.year}';
+  }
+
+  String _weekday(int weekday) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return days[(weekday - 1) % 7];
   }
 
   String _formatTimeRange(TimeOfDay start, TimeOfDay end) {

@@ -76,8 +76,17 @@ class GuestFeedController extends GetxController {
       // Subscribe to real-time stream
       _feedServices.getMessagesStream(eventId: eventId).listen(
         (messageList) {
+          final previousCount = messages.length;
+          final shouldStickToLatest =
+              !scrollController.hasClients || scrollController.offset <= 120;
+
           messages.value = messageList;
           isLoading.value = false;
+
+          if (messageList.isNotEmpty &&
+              (previousCount == 0 || shouldStickToLatest)) {
+            _scheduleScrollToLatest(animated: previousCount > 0);
+          }
         },
         onError: (error) {
           print('Error loading messages: $error');
@@ -157,37 +166,39 @@ class GuestFeedController extends GetxController {
       // Create message attachments if files are selected
       final attachments = <MessageAttachment>[];
       if (selectedFiles.isNotEmpty) {
-        print('📤 Uploading ${selectedFiles.length} file(s) to Firebase Storage...');
-        
+        print(
+            '📤 Uploading ${selectedFiles.length} file(s) to Firebase Storage...');
+
         // Create a temporary message ID for storage organization
         final tempMessageId = DateTime.now().millisecondsSinceEpoch.toString();
-        
+
         try {
           // Upload each file to Firebase Storage
           for (int i = 0; i < selectedFiles.length; i++) {
             final file = selectedFiles[i];
             final fileType = selectedFileTypes[i];
-            
-            print('Uploading file ${i + 1}/${selectedFiles.length}: ${file.name}');
-            
+
+            print(
+                'Uploading file ${i + 1}/${selectedFiles.length}: ${file.name}');
+
             final uploadResult = await _storageServices.uploadMessageAttachment(
               file,
               eventId,
               tempMessageId,
             );
-            
+
             print('✅ File uploaded successfully');
             print('Storage path: ${uploadResult['path']}');
             print('Download URL: ${uploadResult['downloadUrl']}');
-            
+
             // Determine attachment type
-            final attachmentType = fileType == 'pdf' 
-                ? AttachmentType.pdf 
-                : AttachmentType.image;
-            
+            final attachmentType =
+                fileType == 'pdf' ? AttachmentType.pdf : AttachmentType.image;
+
             // Create attachment with Firebase Storage URL
             final attachment = MessageAttachment(
-              url: uploadResult['downloadUrl']!, // Use Firebase Storage download URL
+              url: uploadResult[
+                  'downloadUrl']!, // Use Firebase Storage download URL
               name: file.name,
               type: attachmentType,
             );
@@ -222,6 +233,7 @@ class GuestFeedController extends GetxController {
       messageTextController.clear();
       removePhoto();
       messageFocusNode.unfocus();
+      _scheduleScrollToLatest();
     } catch (e) {
       print('❌ Error sending message: $e');
       // TODO: Show error to user
@@ -244,7 +256,7 @@ class GuestFeedController extends GetxController {
         for (var file in result.files) {
           selectedFiles.add(file);
           selectedFileNames.add(file.name);
-          
+
           // Determine file type
           final extension = file.extension?.toLowerCase() ?? '';
           if (extension == 'pdf') {
@@ -255,7 +267,7 @@ class GuestFeedController extends GetxController {
             selectedFileTypes.add('unknown');
           }
         }
-        
+
         print('${result.files.length} file(s) selected');
       }
     } catch (e) {
@@ -312,13 +324,29 @@ class GuestFeedController extends GetxController {
     try {
       final sessionController = Get.find<GuestSessionController>();
       final currentGuestId = sessionController.guest.value?.guestId;
-      
+
       if (currentGuestId == null) return false;
-      
+
       return messageUserId == currentGuestId;
     } catch (e) {
       print('Error checking message ownership: $e');
       return false;
     }
+  }
+
+  void _scheduleScrollToLatest({bool animated = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scrollController.hasClients) return;
+
+      if (animated) {
+        scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        scrollController.jumpTo(0);
+      }
+    });
   }
 }

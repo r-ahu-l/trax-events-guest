@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/controller/global_controllers/snackbar_message_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_menu_selection_edit_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
@@ -24,6 +26,7 @@ class _GuestMenuSelectionEditPageState
     extends State<GuestMenuSelectionEditPage> {
   late final GuestMenuSelectionEditController controller;
   late final SnackbarMessageController snackbarController;
+  late final GuestSessionController guestSession;
   final ScrollController _pageCtrl = ScrollController();
   final TextEditingController _searchController = TextEditingController();
 
@@ -35,6 +38,7 @@ class _GuestMenuSelectionEditPageState
     super.initState();
     controller = Get.put(GuestMenuSelectionEditController());
     snackbarController = Get.find<SnackbarMessageController>();
+    guestSession = Get.find<GuestSessionController>();
 
     // Get guestId from navigation extra and initialize controller ONCE
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -191,6 +195,29 @@ class _GuestMenuSelectionEditPageState
                         isPhone ? 14 : 18,
                       ),
                       child: Obx(() {
+                        if (guestSession.invitationIsExpired) {
+                          final expiresAt = guestSession.invitationExpiresAt;
+                          final message = expiresAt == null
+                              ? 'This invitation has expired. You can review your saved menu selections, but editing is no longer available.'
+                              : 'This invitation expired on ${DateFormat('MMM d, yyyy • h:mm a').format(expiresAt)}. You can review your saved menu selections, but editing is no longer available.';
+
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(40.0),
+                              child: Text(
+                                message,
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  color: AppColors.secondary,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
                         if (controller.isLoading.value) {
                           return Center(
                             child: Padding(

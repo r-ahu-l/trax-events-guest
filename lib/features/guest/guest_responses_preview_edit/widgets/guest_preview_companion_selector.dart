@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:get/get.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_responses_preview_controller.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
-import 'package:trax_guest_portal/theme/styled_app_text.dart';
 
 class GuestPreviewCompanionSelector extends StatelessWidget {
   final GuestResponsesPreviewController controller;
@@ -17,21 +17,20 @@ class GuestPreviewCompanionSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderSubtle, width: 1.2),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.03),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            color: AppColors.black.withValues(alpha: 0.045),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -39,10 +38,11 @@ class GuestPreviewCompanionSelector extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: AppColors.primaryAccent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     Icons.people_outline_rounded,
@@ -50,25 +50,17 @@ class GuestPreviewCompanionSelector extends StatelessWidget {
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppText.styledHeadingSmall(
-                        context,
-                        'Viewing as',
-                        weight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(height: 4),
                       Text(
-                        'Switch to preview and edit responses for another guest in your party.',
+                        'Viewing as',
                         style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
+                          color: AppColors.primary,
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
@@ -93,39 +85,43 @@ class GuestPreviewCompanionSelector extends StatelessWidget {
               final safeValue = (selected != null && values.contains(selected))
                   ? selected
                   : (values.isNotEmpty ? values.first : null);
+              final guestsById = <String, GuestModel>{
+                for (final g in guests)
+                  if ((effectiveId(g) ?? '').trim().isNotEmpty)
+                    effectiveId(g)!: g,
+              };
 
               return DropdownButtonFormField<String>(
                 initialValue: safeValue,
                 isExpanded: true,
                 menuMaxHeight: 330,
-                borderRadius: BorderRadius.circular(14),
-                style: TextStyle(
+                borderRadius: BorderRadius.circular(16),
+                style: GoogleFonts.poppins(
                   color: AppColors.primary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
                 ),
+                selectedItemBuilder: (context) => values
+                    .map((id) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _labelForGuest(guestsById[id]),
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              color: AppColors.primary,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ))
+                    .toList(),
                 decoration: InputDecoration(
-                  filled: true,
-                  fillColor: AppColors.surfaceCard,
+                  fillColor: const Color(0xFFF8FAFD),
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                   prefixIcon: Icon(
                     Icons.person_outline_rounded,
                     color: AppColors.primaryAccent,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: AppColors.borderSubtle,
-                      width: 1.2,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: AppColors.primaryAccent,
-                      width: 1.3,
-                    ),
                   ),
                 ),
                 dropdownColor: AppColors.white,
@@ -146,10 +142,10 @@ class GuestPreviewCompanionSelector extends StatelessWidget {
                         value: id,
                         child: Text(
                           label,
-                          style: TextStyle(
+                          style: GoogleFonts.poppins(
                             color: AppColors.primary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       );
@@ -165,5 +161,12 @@ class GuestPreviewCompanionSelector extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _labelForGuest(GuestModel? guest) {
+    if (guest == null) return '';
+    return guest.isCompanion
+        ? '${guest.name} (Companion)'
+        : '${guest.name} (Main Guest)';
   }
 }

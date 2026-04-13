@@ -45,6 +45,7 @@ class GuestSessionController extends GetxController {
 
   final RxnString _currentInvitationId = RxnString();
   final RxnString _currentToken = RxnString();
+  final Rxn<DateTime> _invitationExpiresAt = Rxn<DateTime>();
 
   // 🆕 Cached credentials for synchronous checks
   String? _cachedInvitationCode;
@@ -81,6 +82,15 @@ class GuestSessionController extends GetxController {
 
   /// Get the current token
   String? get currentToken => _currentToken.value;
+
+  /// Get the current invitation expiry date, if available
+  DateTime? get invitationExpiresAt => _invitationExpiresAt.value;
+
+  /// Whether the active invitation is expired
+  bool get invitationIsExpired {
+    final expiresAt = _invitationExpiresAt.value;
+    return expiresAt != null && DateTime.now().isAfter(expiresAt);
+  }
 
   /// Initialize controller and restore session if exists
   /// This is called via Get.putAsync() in main.dart before router is created
@@ -158,6 +168,7 @@ class GuestSessionController extends GetxController {
 
       _currentInvitationId.value = invitationId.isEmpty ? null : invitationId;
       _currentToken.value = token.isEmpty ? null : token;
+      _invitationExpiresAt.value = inv['expiresAt'] as DateTime?;
 
       isInvitingCompanionsByEmail.value =
           (inv['isInvitingCompanionsByEmail'] == true);
@@ -272,6 +283,9 @@ class GuestSessionController extends GetxController {
       groupGuests.clear();
       groupDemographicsResponses.clear();
       groupMenuResponses.clear();
+      _currentInvitationId.value = null;
+      _currentToken.value = null;
+      _invitationExpiresAt.value = null;
 
       if (orgId.isNotEmpty &&
           Get.isRegistered<OrganisationPublicSettingsController>(tag: orgId)) {

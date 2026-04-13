@@ -20,19 +20,26 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isMobile ? 16 : 22),
+      padding: EdgeInsets.all(isMobile ? 18 : 24),
       decoration: BoxDecoration(
-        color: AppColors.white.withValues(alpha: 0.98),
-        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFFFFFF),
+            Color(0xFFF9FBFF),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: AppColors.borderSubtle,
-          width: 1.1,
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.035),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -43,15 +50,16 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: AppColors.primaryAccent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   Icons.waving_hand_rounded,
                   color: AppColors.primaryAccent,
-                  size: 22,
+                  size: 24,
                 ),
               ),
               const SizedBox(width: 14),
@@ -63,19 +71,9 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
                       'Welcome back, ${_friendlyGuestName(guestName)}',
                       style: TextStyle(
                         color: AppColors.primary,
-                        fontSize: isMobile ? 20 : 24,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Review your event details and guest profile below before editing responses.',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        height: 1.4,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w800,
+                        height: 1.12,
                       ),
                     ),
                   ],
@@ -83,7 +81,7 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -93,7 +91,7 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
                 label: 'RSVP by ${_formatMediumDate(rsvpDeadline)}',
               ),
               _buildInfoBadge(
-                icon: Icons.groups_outlined,
+                icon: Icons.groups_2_outlined,
                 label:
                     'Party size: $guestCount ${guestCount == 1 ? 'guest' : 'guests'}',
               ),
@@ -124,13 +122,13 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
     final textColor = highlighted ? AppColors.primaryAccent : AppColors.primary;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: highlighted
-              ? AppColors.primaryAccent.withValues(alpha: 0.22)
+              ? AppColors.primaryAccent.withValues(alpha: 0.18)
               : AppColors.borderSubtle,
           width: 1,
         ),
@@ -138,14 +136,14 @@ class GuestPreviewWelcomeSurface extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: textColor),
-          const SizedBox(width: 7),
+          Icon(icon, size: 15, color: textColor),
+          const SizedBox(width: 8),
           Text(
             label,
             style: TextStyle(
               color: textColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -186,43 +184,6 @@ class GuestPreviewSectionIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: AppColors.primaryAccent.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(
-            Icons.view_quilt_outlined,
-            size: 20,
-            color: AppColors.primaryAccent,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Preview Details',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              'Event and selected guest information',
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
+    return const SizedBox.shrink();
   }
 }

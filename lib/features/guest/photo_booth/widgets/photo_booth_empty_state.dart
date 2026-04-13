@@ -13,85 +13,91 @@ class PhotoBoothEmptyState extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFF9FBFF),
+            Color(0xFFF4F8FF),
+            Colors.white,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.borderSubtle.withOpacity(0.8),
+          color: AppColors.primaryAccent.withValues(alpha: 0.12),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: AppColors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         child: Column(
           children: [
-            // Decorative top section with gradient
             Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(
-                vertical: isDesktop ? 60 : 48,
-                horizontal: 24,
+                vertical: isDesktop ? 56 : 42,
+                horizontal: isDesktop ? 28 : 20,
               ),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.primaryAccent.withOpacity(0.06),
-                    AppColors.primaryAccent.withOpacity(0.02),
+                    AppColors.primaryAccent.withValues(alpha: 0.08),
+                    AppColors.primaryAccent.withValues(alpha: 0.03),
                     Colors.transparent,
                   ],
                 ),
               ),
               child: Column(
                 children: [
-                  // Animated camera icon container
                   Stack(
                     alignment: Alignment.center,
                     children: [
-                      // Outer pulse ring
                       Container(
-                        width: isDesktop ? 140 : 120,
-                        height: isDesktop ? 140 : 120,
+                        width: isDesktop ? 148 : 126,
+                        height: isDesktop ? 148 : 126,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.primaryAccent.withOpacity(0.1),
+                            color:
+                                AppColors.primaryAccent.withValues(alpha: 0.12),
                             width: 2,
                           ),
                         ),
                       ),
-                      // Middle ring
                       Container(
-                        width: isDesktop ? 110 : 95,
-                        height: isDesktop ? 110 : 95,
+                        width: isDesktop ? 112 : 98,
+                        height: isDesktop ? 112 : 98,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.primaryAccent.withOpacity(0.06),
+                          color:
+                              AppColors.primaryAccent.withValues(alpha: 0.08),
                         ),
                       ),
-                      // Inner circle with icon
                       Container(
-                        width: isDesktop ? 80 : 70,
-                        height: isDesktop ? 80 : 70,
+                        width: isDesktop ? 82 : 72,
+                        height: isDesktop ? 82 : 72,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              AppColors.primaryAccent.withOpacity(0.15),
-                              AppColors.primaryAccent.withOpacity(0.08),
+                              AppColors.primaryAccent.withValues(alpha: 0.18),
+                              AppColors.primaryAccent.withValues(alpha: 0.1),
                             ],
                           ),
                           border: Border.all(
-                            color: AppColors.primaryAccent.withOpacity(0.2),
+                            color:
+                                AppColors.primaryAccent.withValues(alpha: 0.2),
                             width: 1.5,
                           ),
                         ),
@@ -104,19 +110,17 @@ class PhotoBoothEmptyState extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: isDesktop ? 32 : 28),
-                  // Title
                   Text(
                     'No photos yet',
                     style: TextStyle(
-                      fontSize: isDesktop ? 24 : 20,
-                      fontWeight: FontWeight.w700,
+                      fontSize: isDesktop ? 28 : 24,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.primary,
-                      letterSpacing: -0.3,
+                      height: 1.08,
                     ),
                   ),
                   const SizedBox(height: 10),
-                  // Description
-                  Container(
+                  ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: isDesktop ? 400 : 320,
                     ),
@@ -125,16 +129,15 @@ class PhotoBoothEmptyState extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: isDesktop ? 15 : 14,
-                        color: AppColors.textMuted,
-                        height: 1.5,
+                        color: AppColors.secondary,
+                        fontWeight: FontWeight.w600,
+                        height: 1.45,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Info cards section
             Container(
               padding: EdgeInsets.all(isDesktop ? 24 : 20),
               child: Column(
@@ -187,13 +190,15 @@ class PhotoBoothInfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasSubtitle = subtitle.trim().isNotEmpty;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard.withOpacity(0.6),
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.white.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.borderSubtle.withOpacity(0.6),
+          color: AppColors.borderSubtle.withValues(alpha: 0.8),
           width: 1,
         ),
       ),
@@ -202,7 +207,7 @@ class PhotoBoothInfoTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -219,19 +224,22 @@ class PhotoBoothInfoTile extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textMuted,
+                if (hasSubtitle) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.secondary,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/models/demographic_response_model.dart';
-import 'package:trax_guest_portal/theme/styled_app_text.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
 
-/// Widget to display demographics response details in read-only mode
 class DemographicsResponseView extends StatelessWidget {
   final DemographicResponseModel response;
-
-  /// optionId/value -> label (loaded in controller)
   final Map<String, String> optionLabels;
 
   const DemographicsResponseView({
@@ -20,73 +17,135 @@ class DemographicsResponseView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (response.answers.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: AppText.styledBodyMedium(
-          context,
+        padding: const EdgeInsets.all(16),
+        child: Text(
           'No responses yet',
-          color: AppColors.textMuted,
+          style: GoogleFonts.poppins(
+            color: AppColors.secondary,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: response.answers.map((answer) {
+      children: response.answers.asMap().entries.map((entry) {
+        final index = entry.key;
+        final answer = entry.value;
+        final accent = _palette[index % _palette.length];
+        final questionTitle = answer.questionText.trim().isNotEmpty
+            ? answer.questionText.trim()
+            : 'Question ${index + 1}';
+        final formattedAnswer = _formatAnswer(answer).trim().isNotEmpty
+            ? _formatAnswer(answer).trim()
+            : 'No answer provided';
+
         return Container(
-          margin: const EdgeInsets.only(bottom: 16.0),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.borderSubtle, width: 1.5),
+            color: accent.secondaryBackground,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: accent.border, width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: accent.shadow,
+                blurRadius: 18,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryAccent.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Icon(
-                      Icons.help_outline,
-                      size: 16,
-                      color: AppColors.primaryAccent,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: AppText.styledLabelMedium(
-                      context,
-                      answer.questionText,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceCard,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.borderSubtle, width: 1),
+                  color: accent.background,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                 ),
-                child: AppText.styledBodyMedium(
-                  context,
-                  _formatAnswer(answer),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: accent.badge,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.question_answer_rounded,
+                        size: 20,
+                        color: accent.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Question ${index + 1}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: accent.accent,
+                              letterSpacing: 0.35,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            questionTitle,
+                            style: GoogleFonts.poppins(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: accent.answerSurface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: accent.border, width: 1.2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your answer',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        formattedAnswer,
+                        style: GoogleFonts.poppins(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -100,17 +159,14 @@ class DemographicsResponseView extends StatelessWidget {
     final v = a.answer;
     if (v == null) return 'No answer provided';
 
-    // bool
     if (v is bool) return v ? 'Yes' : 'No';
 
-    // string (often old saved optionId)
     if (v is String) {
       final key = v.trim();
       if (key.isEmpty) return 'No answer provided';
       return optionLabels[key] ?? key;
     }
 
-    // map (single selected option)
     if (v is Map) {
       final m = Map<String, dynamic>.from(v);
 
@@ -131,7 +187,6 @@ class DemographicsResponseView extends StatelessWidget {
       return base;
     }
 
-    // list (checkboxes)
     if (v is List) {
       final items = <String>[];
 
@@ -170,7 +225,65 @@ class DemographicsResponseView extends StatelessWidget {
       return items.join(', ');
     }
 
-    // fallback
     return v.toString();
   }
 }
+
+class _QuestionAccentPalette {
+  final Color background;
+  final Color secondaryBackground;
+  final Color answerSurface;
+  final Color badge;
+  final Color accent;
+  final Color border;
+  final Color shadow;
+
+  const _QuestionAccentPalette({
+    required this.background,
+    required this.secondaryBackground,
+    required this.answerSurface,
+    required this.badge,
+    required this.accent,
+    required this.border,
+    required this.shadow,
+  });
+}
+
+const List<_QuestionAccentPalette> _palette = [
+  _QuestionAccentPalette(
+    background: Color(0xFFEEF4FF),
+    secondaryBackground: Color(0xFFF9FBFF),
+    answerSurface: Color(0xFFFFFFFF),
+    badge: Color(0xFFE3EBFF),
+    accent: Color(0xFF315EFB),
+    border: Color(0xFFD5E2FF),
+    shadow: Color(0x18315EFB),
+  ),
+  _QuestionAccentPalette(
+    background: Color(0xFFFFF3E8),
+    secondaryBackground: Color(0xFFFFFAF5),
+    answerSurface: Color(0xFFFFFFFF),
+    badge: Color(0xFFFFE3CB),
+    accent: Color(0xFFE37A2F),
+    border: Color(0xFFF8DABC),
+    shadow: Color(0x18E37A2F),
+  ),
+  _QuestionAccentPalette(
+    background: Color(0xFFEEF8F3),
+    secondaryBackground: Color(0xFFF7FCF9),
+    answerSurface: Color(0xFFFFFFFF),
+    badge: Color(0xFFD8F1E4),
+    accent: Color(0xFF229A62),
+    border: Color(0xFFCDEBDC),
+    shadow: Color(0x18229A62),
+  ),
+  _QuestionAccentPalette(
+    background: Color(0xFFFFF1F8),
+    secondaryBackground: Color(0xFFFFF8FC),
+    answerSurface: Color(0xFFFFFFFF),
+    badge: Color(0xFFFADDEE),
+    accent: Color(0xFFD94D93),
+    border: Color(0xFFF3D1E3),
+    shadow: Color(0x18D94D93),
+  ),
+];

@@ -60,7 +60,7 @@ class FeedHeader extends StatelessWidget {
                 Text(
                   eventName ?? 'Event Discussion',
                   style: TextStyle(
-                    fontFamily: 'Inter',
+                    fontFamily: 'Poppins',
                     fontSize: isPhone ? 17 : 19,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF111827),
@@ -73,7 +73,7 @@ class FeedHeader extends StatelessWidget {
                 Text(
                   'Share your thoughts and connect with others',
                   style: TextStyle(
-                    fontFamily: 'Inter',
+                    fontFamily: 'Poppins',
                     fontSize: isPhone ? 13 : 14,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF6B7280),

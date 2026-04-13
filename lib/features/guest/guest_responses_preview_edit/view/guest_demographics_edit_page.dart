@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/controller/global_controllers/snackbar_message_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_demographics_edit_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_question_card.dart';
@@ -22,6 +24,7 @@ class GuestDemographicsEditPage extends StatefulWidget {
 class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
   late final GuestDemographicsEditController controller;
   late final SnackbarMessageController snackbarController;
+  late final GuestSessionController guestSession;
   final ScrollController _pageCtrl = ScrollController();
   final Map<String, GlobalKey> _questionKeys = {};
 
@@ -30,6 +33,7 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
     super.initState();
     controller = Get.put(GuestDemographicsEditController());
     snackbarController = Get.find<SnackbarMessageController>();
+    guestSession = Get.find<GuestSessionController>();
 
     // Get guestId from navigation extra and initialize controller ONCE
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -112,6 +116,29 @@ class _GuestDemographicsEditPageState extends State<GuestDemographicsEditPage> {
                         isPhone ? 14 : 18,
                       ),
                       child: Obx(() {
+                        if (guestSession.invitationIsExpired) {
+                          final expiresAt = guestSession.invitationExpiresAt;
+                          final message = expiresAt == null
+                              ? 'This invitation has expired. You can review your saved demographic responses, but editing is no longer available.'
+                              : 'This invitation expired on ${DateFormat('MMM d, yyyy • h:mm a').format(expiresAt)}. You can review your saved demographic responses, but editing is no longer available.';
+
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(40.0),
+                              child: Text(
+                                message,
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  color: AppColors.secondary,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
                         if (controller.isLoading.value) {
                           return Center(
                             child: Padding(

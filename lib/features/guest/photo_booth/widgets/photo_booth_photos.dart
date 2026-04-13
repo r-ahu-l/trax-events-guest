@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:trax_guest_portal/theme/app_colors.dart';
-import 'package:intl/intl.dart';
 import 'package:trax_guest_portal/helper/screen_size.dart';
+import 'package:trax_guest_portal/theme/app_colors.dart';
 
 /// PhotoBoothSlider now renders a Google-Photos‑style grid gallery with
 /// search and view toggles (dense/comfortable). The public API is unchanged.
@@ -115,32 +114,16 @@ class _GalleryToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateLabel = DateFormat('MMMM d, yyyy').format(DateTime.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text(
-              'Photos',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
-            ),
             const Spacer(),
             _ViewToggle(dense: dense, onToggle: onToggleDensity),
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          '$total ${total == 1 ? 'image' : 'images'}',
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 14,
-          ),
-        ),
       ],
     );
   }
@@ -155,7 +138,7 @@ class _ViewToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
+        color: const Color(0xFFF6F8FD),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderSubtle),
       ),
@@ -192,7 +175,8 @@ class _ToggleIcon extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: active ? AppColors.primaryAccent.withOpacity(0.08) : null,
+          color:
+              active ? AppColors.primaryAccent.withValues(alpha: 0.08) : null,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(
@@ -278,9 +262,9 @@ class _TapToViewBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.55),
+        color: Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

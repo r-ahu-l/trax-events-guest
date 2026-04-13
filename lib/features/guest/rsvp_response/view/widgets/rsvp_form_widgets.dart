@@ -41,9 +41,8 @@ class RsvpHeaderWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isPhone 
-          ? AppSpacing.lg(context) 
-          : AppSpacing.xl(context)),
+      padding: EdgeInsets.all(
+          isPhone ? AppSpacing.lg(context) : AppSpacing.xl(context)),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
@@ -66,9 +65,9 @@ class RsvpHeaderWidget extends StatelessWidget {
             color: AppColors.primaryAccent,
             weight: AppFontWeight.semiBold,
           ),
-          
+
           SizedBox(height: AppSpacing.sm(context)),
-          
+
           // Event Icon with type badge
           Stack(
             clipBehavior: Clip.none,
@@ -132,9 +131,9 @@ class RsvpHeaderWidget extends StatelessWidget {
             ],
           ),
 
-          SizedBox(height: isPhone 
-              ? AppSpacing.md(context) 
-              : AppSpacing.lg(context)),
+          SizedBox(
+              height:
+                  isPhone ? AppSpacing.md(context) : AppSpacing.lg(context)),
 
           // Event Name
           if (eventName != null && eventName!.isNotEmpty) ...[
@@ -146,7 +145,7 @@ class RsvpHeaderWidget extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            SizedBox(height: AppSpacing.xxxxs(context)),
+            SizedBox(height: AppSpacing.xxs(context)),
           ],
 
           // "You're invited!" subtitle
@@ -159,15 +158,15 @@ class RsvpHeaderWidget extends StatelessWidget {
           ),
 
           // Event details section (if available)
-          if (eventDate != null || startTime != null || eventAddress != null) ...[
-            SizedBox(height: isPhone 
-                ? AppSpacing.md(context) 
-                : AppSpacing.lg(context)),
-            
+          if (eventDate != null ||
+              startTime != null ||
+              eventAddress != null) ...[
+            SizedBox(
+                height:
+                    isPhone ? AppSpacing.md(context) : AppSpacing.lg(context)),
             Container(
-              padding: EdgeInsets.all(isPhone 
-                  ? AppSpacing.sm(context) 
-                  : AppSpacing.md(context)),
+              padding: EdgeInsets.all(
+                  isPhone ? AppSpacing.sm(context) : AppSpacing.md(context)),
               decoration: BoxDecoration(
                 color: AppColors.surfaceCard,
                 borderRadius: BorderRadius.circular(12),
@@ -186,10 +185,10 @@ class RsvpHeaderWidget extends StatelessWidget {
                       label: _formatDate(eventDate!),
                       isPhone: isPhone,
                     ),
-                    if (startTime != null) 
+                    if (startTime != null)
                       SizedBox(height: AppSpacing.xxxs(context)),
                   ],
-                  
+
                   // Time
                   if (startTime != null)
                     _buildInfoRow(
@@ -200,7 +199,7 @@ class RsvpHeaderWidget extends StatelessWidget {
                           : _formatTime(startTime!),
                       isPhone: isPhone,
                     ),
-                  
+
                   // Address
                   if (eventAddress != null && eventAddress!.isNotEmpty) ...[
                     if (eventDate != null || startTime != null)
@@ -264,9 +263,8 @@ class RsvpQuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(isPhone 
-          ? AppSpacing.xl(context) 
-          : AppSpacing.xxxl(context)),
+      padding: EdgeInsets.all(
+          isPhone ? AppSpacing.xl(context) : AppSpacing.xxxl(context)),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(16),
@@ -289,9 +287,9 @@ class RsvpQuestionCard extends StatelessWidget {
             color: AppColors.textMuted,
             weight: AppFontWeight.regular,
           ),
-          
+
           SizedBox(height: AppSpacing.md(context)),
-          
+
           AppText.styledHeadingMedium(
             context,
             'Will you be attending?',
@@ -356,9 +354,8 @@ class RsvpButton extends StatelessWidget {
             ),
           ),
           padding: EdgeInsets.symmetric(
-            horizontal: isPhone 
-                ? AppSpacing.lg(context) 
-                : AppSpacing.xl(context),
+            horizontal:
+                isPhone ? AppSpacing.lg(context) : AppSpacing.xl(context),
             vertical: 0,
           ),
         ),
@@ -423,8 +420,8 @@ class RsvpErrorMessage extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.error_outline, 
-            color: AppColors.inputError, 
+            Icons.error_outline,
+            color: AppColors.inputError,
             size: 20,
           ),
           SizedBox(width: AppSpacing.sm(context)),
@@ -438,8 +435,8 @@ class RsvpErrorMessage extends StatelessWidget {
           ),
           IconButton(
             icon: Icon(
-              Icons.close, 
-              size: 18, 
+              Icons.close,
+              size: 18,
               color: AppColors.inputError,
             ),
             onPressed: onClose,

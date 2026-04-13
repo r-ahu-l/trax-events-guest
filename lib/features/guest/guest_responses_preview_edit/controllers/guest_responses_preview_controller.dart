@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/view/guest_menu_selection_view_page.dart';
 import 'package:trax_guest_portal/models/event.dart';
@@ -96,9 +97,21 @@ class GuestResponsesPreviewController extends GetxController {
 
   bool get hasDemographicsResponse => demographicsResponse != null;
   bool get hasMenuSelectionResponse => menuSelectionResponse != null;
+  bool get isInvitationExpired => _guestSession.invitationIsExpired;
+  DateTime? get invitationExpiresAt => _guestSession.invitationExpiresAt;
 
   int get demographicsAnswerCount => demographicsResponse?.answers.length ?? 0;
   int get menuItemsSelectedCount => menuSelectionResponse?.selectedCount ?? 0;
+
+  String get invitationExpiredMessage {
+    final expiresAt = invitationExpiresAt;
+    if (expiresAt == null) {
+      return 'This invitation has expired. Editing demographics and menu selections is no longer available.';
+    }
+
+    final formatted = DateFormat('MMM d, yyyy • h:mm a').format(expiresAt);
+    return 'This invitation expired on $formatted. Editing demographics and menu selections is no longer available.';
+  }
 
   @override
   void onInit() {
@@ -210,6 +223,11 @@ class GuestResponsesPreviewController extends GetxController {
   }
 
   void editDemographics(BuildContext context) {
+    if (isInvitationExpired) {
+      showExpiredEditAlert(context, sectionLabel: 'demographic responses');
+      return;
+    }
+
     final guestId = _currentEffectiveGuestId;
     debugPrint('📝 Edit demographics clicked guestId=$guestId');
     context.push(
@@ -219,11 +237,58 @@ class GuestResponsesPreviewController extends GetxController {
   }
 
   void editMenuSelection(BuildContext context) {
+    if (isInvitationExpired) {
+      showExpiredEditAlert(context, sectionLabel: 'menu selections');
+      return;
+    }
+
     final guestId = _currentEffectiveGuestId;
     debugPrint('📝 Edit menu selection clicked guestId=$guestId');
     context.push(
       AppRoute.guestMenuSelectionEdit.path,
       extra: {'guestId': guestId},
+    );
+  }
+
+  void showExpiredEditAlert(
+    BuildContext context, {
+    required String sectionLabel,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text(
+          'Editing Unavailable',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: Colors.black,
+          ),
+        ),
+        content: Text(
+          '$invitationExpiredMessage\n\nYou can still review your saved $sectionLabel here, but you can no longer make changes.',
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            color: Colors.black87,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text(
+              'OK',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

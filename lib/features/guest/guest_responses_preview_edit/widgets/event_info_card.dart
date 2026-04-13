@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:trax_guest_portal/models/event.dart';
-import 'package:trax_guest_portal/theme/styled_app_text.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
 
-/// Card displaying event information
 class EventInfoCard extends StatelessWidget {
   final Event event;
 
@@ -14,259 +12,149 @@ class EventInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tiles = <_EventDetailTile>[
+      _EventDetailTile(
+        label: 'Event',
+        value: event.name,
+        icon: Icons.event_outlined,
+        highlighted: true,
+        fullWidth: true,
+      ),
+      _EventDetailTile(
+        label: 'Date',
+        value: _formatDate(event.date),
+        icon: Icons.calendar_today_outlined,
+      ),
+      _EventDetailTile(
+        label: 'Time',
+        value: _formatTime(event.startTime, event.endTime),
+        icon: Icons.schedule_outlined,
+      ),
+      _EventDetailTile(
+        label: 'Service Type',
+        value: _prettyServiceType(event.serviceType.name),
+        icon: Icons.restaurant_outlined,
+      ),
+      _EventDetailTile(
+        label: 'RSVP By',
+        value: _formatDate(event.rsvpDeadline),
+        icon: Icons.event_available_outlined,
+      ),
+      if (event.address.trim().isNotEmpty)
+        _EventDetailTile(
+          label: 'Location',
+          value: event.address.trim(),
+          icon: Icons.location_on_outlined,
+          fullWidth: true,
+        ),
+      if ((event.description ?? '').trim().isNotEmpty)
+        _EventDetailTile(
+          label: 'Description',
+          value: event.description!.trim(),
+          icon: Icons.notes_rounded,
+          fullWidth: true,
+        ),
+      if ((event.dressCode ?? '').trim().isNotEmpty)
+        _EventDetailTile(
+          label: 'Dress Code',
+          value: event.dressCode!.trim(),
+          icon: Icons.checkroom_outlined,
+          fullWidth: true,
+          chipStyle: true,
+        ),
+      if ((event.specialNotes ?? '').trim().isNotEmpty)
+        _EventDetailTile(
+          label: 'Special Notes',
+          value: event.specialNotes!.trim(),
+          icon: Icons.info_outline_rounded,
+          fullWidth: true,
+        ),
+    ];
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSubtle, width: 1),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFFFFFF),
+            Color(0xFFFBFCFF),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: _buildInfoSection(context),
-        ),
-      ),
-    );
-  }
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 18),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 620;
+                final tileWidth = isWide
+                    ? (constraints.maxWidth - 14) / 2
+                    : constraints.maxWidth;
 
-  Widget _buildInfoSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section header
-        _buildSectionHeader(
-          context,
-          icon: Icons.celebration_outlined,
-          title: 'Event Details',
-        ),
-        const SizedBox(height: 20),
-
-        // Info items in a clean grid-like layout
-        _buildInfoItem(
-          context,
-          icon: Icons.event_outlined,
-          label: 'Event',
-          value: event.name,
-          isHighlighted: true,
-        ),
-        _buildDivider(),
-        _buildInfoItem(
-          context,
-          icon: Icons.calendar_today_outlined,
-          label: 'Date',
-          value: _formatDate(event.date),
-        ),
-        _buildDivider(),
-        _buildInfoItem(
-          context,
-          icon: Icons.schedule_outlined,
-          label: 'Time',
-          value: _formatTime(event.startTime, event.endTime),
-        ),
-        if (event.address.isNotEmpty) ...[
-          _buildDivider(),
-          _buildInfoItem(
-            context,
-            icon: Icons.location_on_outlined,
-            label: 'Location',
-            value: event.address,
-          ),
-        ],
-        if (event.description != null && event.description!.isNotEmpty) ...[
-          _buildDivider(),
-          _buildInfoItem(
-            context,
-            icon: Icons.info_outline,
-            label: 'About',
-            value: event.description!,
-            isMultiLine: true,
-          ),
-        ],
-        if (event.dressCode != null && event.dressCode!.isNotEmpty) ...[
-          _buildDivider(),
-          _buildInfoItem(
-            context,
-            icon: Icons.checkroom_outlined,
-            label: 'Dress Code',
-            value: event.dressCode!,
-            chipStyle: true,
-          ),
-        ],
-        _buildDivider(),
-        _buildInfoItem(
-          context,
-          icon: Icons.event_available_outlined,
-          label: 'RSVP By',
-          value: _formatDate(event.rsvpDeadline),
-          isDeadline: true,
-        ),
-        if (event.specialNotes != null && event.specialNotes!.isNotEmpty) ...[
-          _buildDivider(),
-          _buildInfoItem(
-            context,
-            icon: Icons.note_outlined,
-            label: 'Notes',
-            value: event.specialNotes!,
-            isMultiLine: true,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildSectionHeader(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    String? subtitle,
-  }) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppColors.primaryAccent.withOpacity(0.12),
-                AppColors.primaryAccent.withOpacity(0.06),
-              ],
+                return Wrap(
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: tiles
+                      .map(
+                        (tile) => SizedBox(
+                          width:
+                              tile.fullWidth ? constraints.maxWidth : tileWidth,
+                          child: _EventDetailsTileWidget(tile: tile),
+                        ),
+                      )
+                      .toList(),
+                );
+              },
             ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            icon,
-            color: AppColors.primaryAccent,
-            size: 22,
-          ),
+          ],
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText.styledHeadingSmall(
-                context,
-                title,
-                weight: FontWeight.w600,
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Divider(
-        height: 1,
-        color: AppColors.borderSubtle,
       ),
     );
   }
 
-  Widget _buildInfoItem(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-    bool isHighlighted = false,
-    bool isMultiLine = false,
-    bool chipStyle = false,
-    bool isDeadline = false,
-  }) {
+  Widget _buildHeader() {
     return Row(
-      crossAxisAlignment:
-          isMultiLine ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        // Icon
         Container(
-          width: 36,
-          height: 36,
+          width: 46,
+          height: 46,
           decoration: BoxDecoration(
-            color: isDeadline
-                ? Colors.amber.withOpacity(0.1)
-                : AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(10),
+            color: AppColors.primaryAccent.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Icon(
-            icon,
-            size: 18,
-            color: isDeadline ? Colors.amber.shade700 : AppColors.primaryAccent,
+            Icons.auto_awesome_outlined,
+            color: AppColors.primaryAccent,
+            size: 24,
           ),
         ),
         const SizedBox(width: 14),
-        // Content
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                label,
+                'Event Details',
                 style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.3,
+                  color: AppColors.primary,
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 3),
-              if (chipStyle)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryAccent.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    value,
-                    style: TextStyle(
-                      color: AppColors.primaryAccent,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                )
-              else
-                Text(
-                  value,
-                  style: TextStyle(
-                    color:
-                        isHighlighted ? AppColors.primary : AppColors.secondary,
-                    fontSize: isHighlighted ? 16 : 14,
-                    fontWeight:
-                        isHighlighted ? FontWeight.w600 : FontWeight.w500,
-                    height: isMultiLine ? 1.5 : 1.3,
-                  ),
-                ),
             ],
           ),
         ),
@@ -275,7 +163,7 @@ class EventInfoCard extends StatelessWidget {
   }
 
   String _formatDate(DateTime date) {
-    final months = [
+    const months = [
       'January',
       'February',
       'March',
@@ -287,17 +175,18 @@ class EventInfoCard extends StatelessWidget {
       'September',
       'October',
       'November',
-      'December'
+      'December',
     ];
-    final days = [
+    const days = [
       'Monday',
       'Tuesday',
       'Wednesday',
       'Thursday',
       'Friday',
       'Saturday',
-      'Sunday'
+      'Sunday',
     ];
+
     final weekday = days[(date.weekday - 1) % 7];
     final month = months[date.month - 1];
     return '$weekday, $month ${date.day}, ${date.year}';
@@ -311,6 +200,123 @@ class EventInfoCard extends StatelessWidget {
       return '$hour:$minute $period';
     }
 
-    return '${formatTimeOfDay(start)} – ${formatTimeOfDay(end)}';
+    return '${formatTimeOfDay(start)} - ${formatTimeOfDay(end)}';
+  }
+
+  String _prettyServiceType(String value) {
+    final cleaned = value.trim();
+    if (cleaned.isEmpty) return 'Not specified';
+
+    return cleaned
+        .replaceAll('_', ' ')
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+        .join(' ');
+  }
+}
+
+class _EventDetailTile {
+  final String label;
+  final String value;
+  final IconData icon;
+  final bool highlighted;
+  final bool fullWidth;
+  final bool chipStyle;
+
+  const _EventDetailTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.highlighted = false,
+    this.fullWidth = false,
+    this.chipStyle = false,
+  });
+}
+
+class _EventDetailsTileWidget extends StatelessWidget {
+  final _EventDetailTile tile;
+
+  const _EventDetailsTileWidget({
+    required this.tile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7FAFF),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        crossAxisAlignment: tile.fullWidth
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              tile.icon,
+              size: 20,
+              color: AppColors.primaryAccent,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tile.label,
+                  style: TextStyle(
+                    color: AppColors.secondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (tile.chipStyle)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryAccent.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      tile.value,
+                      style: TextStyle(
+                        color: AppColors.primaryAccent,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    tile.value,
+                    style: TextStyle(
+                      color: tile.highlighted
+                          ? AppColors.primary
+                          : AppColors.secondary,
+                      fontSize: tile.highlighted ? 20 : 15.5,
+                      fontWeight:
+                          tile.highlighted ? FontWeight.w800 : FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

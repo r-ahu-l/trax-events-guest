@@ -6,13 +6,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:trax_guest_portal/controller/global_controllers/guest_controllers/guest_session_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/controllers/guest_responses_preview_controller.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/demographic_constants.dart';
-import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/guest_portal_banner.dart';
 import 'package:trax_guest_portal/features/guest/guest_responses_preview_edit/widgets/menu_selection_response_view.dart';
 import 'package:trax_guest_portal/models/guest_model.dart';
 import 'package:trax_guest_portal/models/menu_item.dart';
 import 'package:trax_guest_portal/models/menu_selection_response_model.dart';
 import 'package:trax_guest_portal/services/cloud_functions_services.dart';
 import 'package:trax_guest_portal/theme/app_colors.dart';
+import 'package:trax_guest_portal/theme/app_font_poppins.dart';
 
 class GuestMenuSelectionViewPage extends StatefulWidget {
   const GuestMenuSelectionViewPage({super.key});
@@ -56,120 +56,116 @@ class _GuestMenuSelectionViewPageState
     final outerVPad = isPhone ? 10.0 : 14.0;
     final outerHPad = isPhone ? 12.0 : 16.0;
 
-    return Stack(
-      children: [
-        const Positioned.fill(child: ColoredBox(color: gfBackground)),
-        Scrollbar(
-          controller: _pageCtrl,
-          thumbVisibility: true,
-          child: SingleChildScrollView(
+    return PoppinsTheme(
+      child: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: gfBackground)),
+          Scrollbar(
             controller: _pageCtrl,
-            physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.symmetric(
-                horizontal: outerHPad, vertical: outerVPad),
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1040),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: ColoredBox(
-                    color: gfBackground,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        isPhone ? 16 : 40,
-                        isPhone ? 16 : 22,
-                        isPhone ? 16 : 40,
-                        isPhone ? 14 : 18,
-                      ),
-                      child: Obx(() {
-                        if (controller.isLoading.value) {
-                          return Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(60.0),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3,
-                                color: AppColors.primaryAccent,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
+              controller: _pageCtrl,
+              physics: const ClampingScrollPhysics(),
+              padding: EdgeInsets.symmetric(
+                  horizontal: outerHPad, vertical: outerVPad),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1040),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: ColoredBox(
+                      color: gfBackground,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          isPhone ? 16 : 40,
+                          isPhone ? 16 : 22,
+                          isPhone ? 16 : 40,
+                          isPhone ? 14 : 18,
+                        ),
+                        child: Obx(() {
+                          if (controller.isLoading.value) {
+                            return Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(60.0),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  color: AppColors.primaryAccent,
+                                ),
                               ),
-                            ),
-                          );
-                        }
+                            );
+                          }
 
-                        // Ensure the guest public settings controller is registered
-                        // once we know the event orgId.
-                        final orgId =
-                            (controller.event?.organisationId ?? '').trim();
-                        if (orgId.isNotEmpty &&
-                            !Get.isRegistered<
-                                OrganisationPublicSettingsController>()) {
-                          Get.put(OrganisationPublicSettingsController(orgId),
-                              permanent: true);
-                        }
+                          // Ensure the guest public settings controller is registered
+                          // once we know the event orgId.
+                          final orgId =
+                              (controller.event?.organisationId ?? '').trim();
+                          if (orgId.isNotEmpty &&
+                              !Get.isRegistered<
+                                  OrganisationPublicSettingsController>()) {
+                            Get.put(OrganisationPublicSettingsController(orgId),
+                                permanent: true);
+                          }
 
-                        final settingsCtrl = orgId.isEmpty
-                            ? null
-                            : (Get.isRegistered<
-                                        OrganisationPublicSettingsController>(
-                                    tag: orgId)
-                                ? Get.find<
-                                        OrganisationPublicSettingsController>(
-                                    tag: orgId)
-                                : Get.put(
-                                    OrganisationPublicSettingsController(orgId),
-                                    tag: orgId,
-                                    permanent: true));
+                          final settingsCtrl = orgId.isEmpty
+                              ? null
+                              : (Get.isRegistered<
+                                          OrganisationPublicSettingsController>(
+                                      tag: orgId)
+                                  ? Get.find<
+                                          OrganisationPublicSettingsController>(
+                                      tag: orgId)
+                                  : Get.put(
+                                      OrganisationPublicSettingsController(
+                                          orgId),
+                                      tag: orgId,
+                                      permanent: true));
 
-                        final showPrices =
-                            settingsCtrl?.showMenuItemPrices.value ?? true;
+                          final showPrices =
+                              settingsCtrl?.showMenuItemPrices.value ?? true;
 
-                        final menuSelectionResponse =
-                            controller.menuSelectionResponse;
+                          final menuSelectionResponse =
+                              controller.menuSelectionResponse;
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            GuestPortalBanner(
-                              isPhone: isPhone,
-                              title: 'Menu Selection',
-                              subtitle:
-                                  'Review your saved menu choices and make updates when needed.',
-                              chipLabel: 'Guest Menu',
-                              chipIcon: Icons.restaurant_menu_outlined,
-                            ),
-                            const SizedBox(height: 16),
-                            _buildHeaderCard(
-                              context,
-                              controller,
-                              menuSelectionResponse != null,
-                              isPhone,
-                            ),
-                            const SizedBox(height: 14),
-                            if (controller.hasCompanions &&
-                                controller.canEditCompanionResponses) ...[
-                              _buildCompanionSelectorCard(
-                                  context, controller, isPhone),
-                              const SizedBox(height: 14),
-                            ],
-                            if (menuSelectionResponse != null)
-                              _buildResponsesSection(
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildHeaderBanner(isPhone),
+                              const SizedBox(height: 16),
+                              _buildHeaderCard(
                                 context,
-                                menuSelectionResponse,
+                                controller,
+                                menuSelectionResponse != null,
                                 isPhone,
-                                showPrices: showPrices, // ✅ pass through
-                              )
-                            else
-                              _buildEmptyState(context, isPhone),
-                          ],
-                        );
-                      }),
+                              ),
+                              const SizedBox(height: 14),
+                              if (controller.hasCompanions &&
+                                  controller.canEditCompanionResponses) ...[
+                                _buildCompanionSelectorCard(
+                                    context, controller, isPhone),
+                                const SizedBox(height: 14),
+                              ],
+                              if (menuSelectionResponse != null)
+                                _buildResponsesSection(
+                                  context,
+                                  menuSelectionResponse,
+                                  isPhone,
+                                  showPrices: showPrices, // ✅ pass through
+                                )
+                              else
+                                _buildEmptyState(context, isPhone),
+                            ],
+                          );
+                        }),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -187,6 +183,7 @@ class _GuestMenuSelectionViewPageState
         : (isPhone
             ? 'Tap Edit to choose your menu'
             : 'Click Edit to select your menu preferences');
+    final isExpired = controller.isInvitationExpired;
 
     final statusText = Expanded(
       child: Column(
@@ -194,41 +191,46 @@ class _GuestMenuSelectionViewPageState
         children: [
           Text(
             title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: isPhone ? 16 : 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primary,
-            ),
+            style: _sectionTitleStyle(),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
-            maxLines: isPhone ? 1 : 2,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: isPhone ? 13 : 14,
-              color: AppColors.secondary,
-            ),
+            style: _sectionSubtitleStyle(),
           ),
+          if (isExpired) ...[
+            const SizedBox(height: 8),
+            Text(
+              controller.invitationExpiredMessage,
+              style: GoogleFonts.poppins(
+                color: const Color(0xFFB45309),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.45,
+              ),
+            ),
+          ],
         ],
       ),
     );
 
     final editButton = ElevatedButton.icon(
       onPressed: () => controller.editMenuSelection(context),
-      icon: const Icon(Icons.edit, size: 18),
+      icon: Icon(
+        isExpired ? Icons.lock_clock_outlined : Icons.edit,
+        size: 18,
+      ),
       label: Text(
-        'Edit',
+        isExpired ? 'Expired' : 'Edit',
         style: GoogleFonts.poppins(
           fontWeight: FontWeight.w600,
           fontSize: 14,
         ),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primaryAccent,
-        foregroundColor: Colors.white,
+        backgroundColor:
+            isExpired ? const Color(0xFFF3F4F6) : AppColors.primaryAccent,
+        foregroundColor: isExpired ? AppColors.secondary : Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
@@ -296,10 +298,6 @@ class _GuestMenuSelectionViewPageState
     GuestResponsesPreviewController controller,
     bool isPhone,
   ) {
-    // final guests = controller.allGuestsUnique
-    //     .where((g) => (g.guestId ?? '').toString().trim().isNotEmpty)
-    //     .toList();
-
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -318,26 +316,23 @@ class _GuestMenuSelectionViewPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryAccent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.people,
-                  color: AppColors.primaryAccent,
-                  size: 24,
-                ),
+              _buildSectionIcon(
+                AppColors.primaryAccent.withValues(alpha: 0.12),
+                AppColors.primaryAccent,
+                Icons.people_outline_rounded,
               ),
-              const SizedBox(width: 16),
-              Text(
-                'Select Person',
-                style: GoogleFonts.poppins(
-                  fontSize: isPhone ? 16 : 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Select Person',
+                      style: _sectionTitleStyle(),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -363,9 +358,18 @@ class _GuestMenuSelectionViewPageState
 
             return Container(
               decoration: BoxDecoration(
-                color: AppColors.surfaceCard,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderSubtle, width: 1.5),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFF8FBFF),
+                    Color(0xFFF4F8FF),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.primaryAccent.withValues(alpha: 0.18),
+                ),
               ),
               child: DropdownButtonFormField<String>(
                 initialValue: safeValue,
@@ -373,25 +377,26 @@ class _GuestMenuSelectionViewPageState
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  prefixIcon: Icon(Icons.person_outline,
-                      color: AppColors.primaryAccent),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                  prefixIcon: Icon(
+                    Icons.person_outline_rounded,
+                    color: AppColors.primaryAccent,
+                  ),
                 ),
                 dropdownColor: Colors.white,
-                icon:
-                    Icon(Icons.arrow_drop_down, color: AppColors.primaryAccent),
-                style:
-                    GoogleFonts.poppins(fontSize: 15, color: AppColors.primary),
+                borderRadius: BorderRadius.circular(16),
+                icon: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.primaryAccent,
+                ),
+                style: _dropdownTextStyle(),
                 items: guests
                     .map((g) {
                       final id = effectiveId(g);
                       if (id == null || id.trim().isEmpty) return null;
 
-                      final roleSuffix = isPhone
-                          ? ''
-                          : g.isCompanion
-                              ? ' (Companion)'
-                              : ' (Main Guest)';
+                      final roleSuffix =
+                          g.isCompanion ? ' (Companion)' : ' (Main Guest)';
                       final label = '${g.name}$roleSuffix';
 
                       return DropdownMenuItem<String>(
@@ -401,6 +406,7 @@ class _GuestMenuSelectionViewPageState
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
+                          style: _dropdownTextStyle(),
                         ),
                       );
                     })
@@ -443,26 +449,23 @@ class _GuestMenuSelectionViewPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryAccent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.restaurant_menu,
-                  color: AppColors.primaryAccent,
-                  size: 24,
-                ),
+              _buildSectionIcon(
+                const Color(0xFFEDEBFF),
+                const Color(0xFF4F46E5),
+                Icons.restaurant_menu_rounded,
               ),
-              const SizedBox(width: 16),
-              Text(
-                'Your Selections',
-                style: GoogleFonts.poppins(
-                  fontSize: isPhone ? 16 : 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your Selections',
+                      style: _sectionTitleStyle(),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -502,8 +505,8 @@ class _GuestMenuSelectionViewPageState
           Text(
             'Saved Dietary Preferences',
             style: GoogleFonts.poppins(
-              fontSize: isPhone ? 14 : 15,
-              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
               color: AppColors.primary,
             ),
           ),
@@ -625,6 +628,124 @@ class _GuestMenuSelectionViewPageState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderBanner(bool isPhone) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary,
+            AppColors.primary.withValues(alpha: 0.95),
+            AppColors.primaryAccent,
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.14),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          isPhone ? 18 : 24,
+          isPhone ? 18 : 22,
+          isPhone ? 18 : 24,
+          isPhone ? 18 : 22,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Menu Selection',
+              style: GoogleFonts.poppins(
+                fontSize: isPhone ? 28 : 31,
+                fontWeight: FontWeight.w800,
+                color: AppColors.white,
+                height: 1.08,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.restaurant_menu_outlined,
+                    size: 15,
+                    color: AppColors.white,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    'Guest Menu',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  TextStyle _sectionTitleStyle() {
+    return TextStyle(
+      color: AppColors.primary,
+      fontSize: 23,
+      fontWeight: FontWeight.w800,
+    );
+  }
+
+  TextStyle _sectionSubtitleStyle() {
+    return TextStyle(
+      color: AppColors.secondary,
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+      height: 1.4,
+    );
+  }
+
+  TextStyle _dropdownTextStyle() {
+    return GoogleFonts.poppins(
+      fontSize: 14.5,
+      fontWeight: FontWeight.w600,
+      color: AppColors.primary,
+    );
+  }
+
+  Widget _buildSectionIcon(Color background, Color iconColor, IconData icon) {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(
+        icon,
+        color: iconColor,
+        size: 24,
       ),
     );
   }

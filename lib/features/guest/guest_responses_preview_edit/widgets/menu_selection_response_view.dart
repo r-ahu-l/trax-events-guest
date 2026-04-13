@@ -110,8 +110,6 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
             if (previewData.groups.isNotEmpty) ...[
               _buildSectionHeading(
                 title: 'Pick-Limited Groups',
-                subtitle:
-                    'Your saved selections are grouped the same way as the edit screen.',
               ),
               const SizedBox(height: 12),
               for (final group in previewData.groups) ...[
@@ -124,9 +122,6 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
                 title: previewData.groups.isNotEmpty
                     ? 'Additional Items'
                     : 'Menu Items',
-                subtitle: previewData.groups.isNotEmpty
-                    ? 'These saved dishes are not part of a capped group.'
-                    : 'Your saved menu items are grouped by category.',
               ),
               const SizedBox(height: 12),
               for (final entry in categoryEntries) ...[
@@ -142,7 +137,6 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
 
   Widget _buildSectionHeading({
     required String title,
-    required String subtitle,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,18 +144,9 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
         Text(
           title,
           style: GoogleFonts.poppins(
-            fontSize: 18,
+            fontSize: 20,
             fontWeight: FontWeight.w700,
             color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            color: AppColors.secondary,
-            height: 1.45,
           ),
         ),
       ],
@@ -230,7 +215,7 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
                       Text(
                         group.name,
                         style: GoogleFonts.poppins(
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                         ),
@@ -241,7 +226,8 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
                             ? 'Saved up to 1 item from this menu group.'
                             : 'Saved $selectedCount of up to ${group.maxPick} items from this menu group.',
                         style: GoogleFonts.poppins(
-                          fontSize: 13,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.secondary,
                           height: 1.45,
                         ),
@@ -368,8 +354,8 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
                   child: Text(
                     category,
                     style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),
@@ -377,7 +363,8 @@ class _MenuSelectionResponseViewState extends State<MenuSelectionResponseView> {
                 Text(
                   '${items.length} items',
                   style: GoogleFonts.poppins(
-                    fontSize: 12,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.secondary,
                   ),
                 ),

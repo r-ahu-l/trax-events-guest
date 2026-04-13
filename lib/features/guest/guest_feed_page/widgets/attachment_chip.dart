@@ -272,7 +272,7 @@ class AttachmentChip extends StatelessWidget {
                     child: Text(
                       fileName,
                       style: TextStyle(
-                        fontFamily: 'Inter',
+                        fontFamily: 'Poppins',
                         fontSize: isPhone ? 11 : 12,
                         fontWeight: FontWeight.w500,
                         color: AppColors.white,
@@ -315,7 +315,7 @@ class AttachmentChip extends StatelessWidget {
                     Text(
                       'View',
                       style: TextStyle(
-                        fontFamily: 'Inter',
+                        fontFamily: 'Poppins',
                         fontSize: isPhone ? 10 : 11,
                         fontWeight: FontWeight.w500,
                         color: AppColors.white,
